@@ -8,6 +8,15 @@ from app.services.auth import (
     update_user_password,
     update_user_photo,
 )
+from app.services.landing import get_active_banners, get_top_regional_selections
+from app.services.trip import (
+    create_trip,
+    get_user_trips,
+    group_user_trips,
+    get_trip_by_id,
+    update_trip,
+    delete_trip,
+)
 
 __all__ = [
     "hash_password",
@@ -18,4 +27,12 @@ __all__ = [
     "authenticate_user",
     "update_user_password",
     "update_user_photo",
+    "get_active_banners",
+    "get_top_regional_selections",
+    "create_trip",
+    "get_user_trips",
+    "group_user_trips",
+    "get_trip_by_id",
+    "update_trip",
+    "delete_trip",
 ]

@@ -1,0 +1,95 @@
+import logging
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.banner import Banner
+from app.models.destination import Destination
+
+logger = logging.getLogger("uvicorn")
+
+
+async def seed_initial_data(db: AsyncSession) -> None:
+    """Seed initial banners and top regional selections if not present."""
+
+    # 1. Seed Banners
+    banner_result = await db.execute(select(Banner))
+    existing_banners = banner_result.scalars().all()
+
+    if not existing_banners:
+        sample_banners = [
+            Banner(
+                title="Discover Kyoto’s Hidden Temples & Cherry Blossoms",
+                subtitle="Explore ancient traditions and serene gardens this spring.",
+                image_url="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=1200",
+                target_url="https://globetrotter.example.com/explore/kyoto",
+                is_active=True,
+            ),
+            Banner(
+                title="Alpine Adventures in the Swiss Alps",
+                subtitle="Skiing, hiking, and breathtaking mountain vistas await.",
+                image_url="https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?q=80&w=1200",
+                target_url="https://globetrotter.example.com/explore/alps",
+                is_active=True,
+            ),
+            Banner(
+                title="Unwind on the Shores of Santorini, Greece",
+                subtitle="White-washed villas, Mediterranean breezes, and sunset views.",
+                image_url="https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?q=80&w=1200",
+                target_url="https://globetrotter.example.com/explore/santorini",
+                is_active=True,
+            ),
+        ]
+        db.add_all(sample_banners)
+        logger.info("Seeded initial landing banners.")
+
+    # 2. Seed Top Regional Selections
+    dest_result = await db.execute(select(Destination))
+    existing_dests = dest_result.scalars().all()
+
+    if not existing_dests:
+        sample_destinations = [
+            Destination(
+                name="Europe",
+                region_name="Europe",
+                image_url="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?q=80&w=600",
+                description="Historic cities, rich culture, stunning architecture, and diverse cuisines.",
+                rating=4.9,
+                is_top_selection=True,
+            ),
+            Destination(
+                name="Asia-Pacific",
+                region_name="Asia",
+                image_url="https://images.unsplash.com/photo-1503899036084-c55cdd92da26?q=80&w=600",
+                description="Modern metropolises, tranquil temples, tropical islands, and legendary food scenes.",
+                rating=4.8,
+                is_top_selection=True,
+            ),
+            Destination(
+                name="Latin America",
+                region_name="South America",
+                image_url="https://images.unsplash.com/photo-1526392060635-9d6019884377?q=80&w=600",
+                description="Lush rainforests, ancient ruins, vibrant festivals, and dramatic landscapes.",
+                rating=4.9,
+                is_top_selection=True,
+            ),
+            Destination(
+                name="North America",
+                region_name="North America",
+                image_url="https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=600",
+                description="Vast national parks, iconic coastlines, and bustling cosmopolitan hubs.",
+                rating=4.7,
+                is_top_selection=True,
+            ),
+            Destination(
+                name="Middle East & Africa",
+                region_name="Africa",
+                image_url="https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?q=80&w=600",
+                description="Untamed wildlife safaris, golden desert dunes, and ancient wonders.",
+                rating=4.9,
+                is_top_selection=True,
+            ),
+        ]
+        db.add_all(sample_destinations)
+        logger.info("Seeded initial top regional selections.")
+
+    await db.commit()

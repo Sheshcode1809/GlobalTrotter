@@ -31,3 +31,12 @@ export const isValidPassword = (password) =>
 export const passwordsMatch = (password, confirmPassword) =>
     password === confirmPassword;
 
+// Image file validation
+export const isValidImageFile = (file) => {
+    const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+    return file && validTypes.includes(file.type);
+};
+
+export const isValidImageSize = (file, maxSizeBytes = 5 * 1024 * 1024) => {
+    return file && file.size <= maxSizeBytes;
+};

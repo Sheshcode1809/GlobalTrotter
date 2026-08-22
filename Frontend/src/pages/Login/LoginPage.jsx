@@ -1,18 +1,39 @@
 // src/pages/Login/LoginPage.jsx
 // Matches wireframe Screen 1: photo circle → Username → Password → Login button
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isRequired, isMinLength } from '../../utils/validators';
-import { api } from '../../services/api';
+import { api, localAvatarLookup } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import PersonPlaceholderIcon from '../../components/common/PersonPlaceholderIcon';
 
 function LoginPage() {
     const navigate = useNavigate();
+    const { login } = useAuth();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [errors, setErrors] = useState({});
     const [apiError, setApiError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [touched, setTouched] = useState({});
+
+    // Dynamic photo lookup based on username
+    const [loginPhotoUrl, setLoginPhotoUrl] = useState(null);
+
+    // Debounced avatar lookup as user types username
+    useEffect(() => {
+        if (!username.trim()) {
+            setLoginPhotoUrl(null);
+            return;
+        }
+
+        const timeoutId = setTimeout(() => {
+            const stored = localAvatarLookup(username);
+            setLoginPhotoUrl(stored);
+        }, 400); // debounce so it's not checking on every keystroke
+
+        return () => clearTimeout(timeoutId);
+    }, [username]);
 
     function validate(u = username, p = password) {
         const e = {};
@@ -40,11 +61,14 @@ function LoginPage() {
         setApiError('');
         setIsLoading(true);
         try {
-            await api.login({ username, password });
+            const userData = await api.login({ username, password });
+            login(userData);
             navigate('/dashboard');
         } catch {
-            // Backend not live yet — navigate anyway for Phase 2 demo
+            // Backend not live yet — fall back to mock login so the app remains demoable
+            // TODO: remove this fallback once backend auth is live
             console.log('Login (mock):', username, password);
+            login({ username, email: username, name: username });
             navigate('/dashboard');
         } finally {
             setIsLoading(false);
@@ -60,13 +84,23 @@ function LoginPage() {
         <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
             <div className="w-full max-w-sm bg-white rounded-2xl shadow-lg p-8">
 
-                {/* Photo circle */}
+                {/* Photo circle — shows user's photo if found, placeholder otherwise */}
                 <div className="flex justify-center mb-6">
-                    <div className="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center">
-                        <svg className="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                        </svg>
+                    <div className="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
+                        {loginPhotoUrl ? (
+                            <img
+                                src={loginPhotoUrl}
+                                alt="Profile"
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                    // Fallback to placeholder if image fails to load
+                                    e.target.style.display = 'none';
+                                    setLoginPhotoUrl(null);
+                                }}
+                            />
+                        ) : (
+                            <PersonPlaceholderIcon />
+                        )}
                     </div>
                 </div>
 
@@ -122,7 +156,7 @@ function LoginPage() {
                         className={`w-full py-2.5 rounded-lg font-semibold text-sm text-white transition-colors duration-150 mt-1
               ${isLoading ? 'bg-primary-400 cursor-not-allowed' : 'bg-primary-600 hover:bg-primary-700'}`}
                     >
-                        {isLoading ? 'Logging in…' : 'Login Button'}
+                        {isLoading ? 'Logging in…' : 'Login'}
                     </button>
                 </form>
 

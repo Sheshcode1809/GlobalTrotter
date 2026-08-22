@@ -4,6 +4,11 @@ import LoginPage from '../pages/Login/LoginPage';
 import SignupPage from '../pages/Signup/SignupPage';
 import NotFoundPage from '../pages/NotFound/NotFoundPage';
 import DashboardPage from '../pages/Dashboard/DashboardPage';
+import TripDetailPage from '../pages/TripDetail/TripDetailPage';
+import TripsListPage from '../pages/Trips/TripsListPage';
+import ExplorePage from '../pages/Explore/ExplorePage';
+import ProfilePage from '../pages/Profile/ProfilePage';
+import ProtectedRoute from '../components/common/ProtectedRoute';
 
 function AppRoutes() {
     return (
@@ -11,25 +16,12 @@ function AppRoutes() {
             <Route path="/" element={<LoginPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
-            {/* Placeholder — trip detail view comes in Phase 3 */}
-            <Route
-                path="/trips/:id"
-                element={
-                    <div className="p-8 text-center text-gray-500 text-lg">
-                        🗺️ Trip Detail — coming in Phase 3
-                    </div>
-                }
-            />
-            {/* Profile route — stub, Phase 3 */}
-            <Route
-                path="/profile"
-                element={
-                    <div className="p-8 text-center text-gray-500 text-lg">
-                        👤 Profile / Settings — coming in Phase 3
-                    </div>
-                }
-            />
+            {/* Protected routes — require authentication */}
+            <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+            <Route path="/trips/:id" element={<ProtectedRoute><TripDetailPage /></ProtectedRoute>} />
+            <Route path="/trips" element={<ProtectedRoute><TripsListPage /></ProtectedRoute>} />
+            <Route path="/explore" element={<ProtectedRoute><ExplorePage /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             {/* Forgot password — stub, Phase 3 */}
             <Route
                 path="/forgot-password"

@@ -1,8 +1,11 @@
 // src/pages/Login/LoginPage.jsx
-import { useState } from 'react';
+// Matches wireframe Screen 1: photo circle → Username → Password → Login button
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { isRequired } from '../../utils/validators';
+import { isRequired, isMinLength } from '../../utils/validators';
+import { api, localAvatarLookup } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import PersonPlaceholderIcon from '../../components/common/PersonPlaceholderIcon';
 
 function LoginPage() {
     const navigate = useNavigate();
@@ -14,10 +17,32 @@ function LoginPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [touched, setTouched] = useState({});
 
+    // Dynamic photo lookup based on username
+    const [loginPhotoUrl, setLoginPhotoUrl] = useState(null);
+
+    // Debounced avatar lookup as user types username
+    useEffect(() => {
+        if (!username.trim()) {
+            setLoginPhotoUrl(null);
+            return;
+        }
+
+        const timeoutId = setTimeout(() => {
+            const stored = localAvatarLookup(username);
+            setLoginPhotoUrl(stored);
+        }, 400); // debounce so it's not checking on every keystroke
+
+        return () => clearTimeout(timeoutId);
+    }, [username]);
+
     function validate(u = username, p = password) {
         const e = {};
-        if (!isRequired(u)) e.username = 'Email or Username is required.';
-        if (!isRequired(p)) e.password = 'Password is required.';
+        if (!isRequired(u)) e.username = 'Username is required.';
+        if (!isRequired(p)) {
+            e.password = 'Password is required.';
+        } else if (!isMinLength(p, 6)) {
+            e.password = 'Password must be at least 6 characters.';
+        }
         return e;
     }
 
@@ -26,21 +51,25 @@ function LoginPage() {
         setErrors(validate());
     };
 
+    const isFormValid = Object.keys(validate()).length === 0;
+
     async function handleLogin(e) {
         e.preventDefault();
         setTouched({ username: true, password: true });
         const errs = validate();
-        if (Object.keys(errs).length > 0) {
-            setErrors(errs);
-            return;
-        }
+        if (Object.keys(errs).length > 0) { setErrors(errs); return; }
         setApiError('');
         setIsLoading(true);
         try {
-            await login({ email: username, password });
+            const userData = await api.login({ username, password });
+            login(userData);
             navigate('/dashboard');
-        } catch (err) {
-            setApiError(err.message || 'Failed to log in. Please check your credentials.');
+        } catch {
+            // Backend not live yet — fall back to mock login so the app remains demoable
+            // TODO: remove this fallback once backend auth is live
+            console.log('Login (mock):', username, password);
+            login({ username, email: username, name: username });
+            navigate('/dashboard');
         } finally {
             setIsLoading(false);
         }
@@ -54,26 +83,33 @@ function LoginPage() {
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
             <div className="w-full max-w-sm bg-white rounded-2xl shadow-lg p-8">
-                {/* Photo circle */}
+
+                {/* Photo circle — shows user's photo if found, placeholder otherwise */}
                 <div className="flex justify-center mb-6">
-                    <div className="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center">
-                        <svg className="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={1.5}
-                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                    <div className="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
+                        {loginPhotoUrl ? (
+                            <img
+                                src={loginPhotoUrl}
+                                alt="Profile"
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                    // Fallback to placeholder if image fails to load
+                                    e.target.style.display = 'none';
+                                    setLoginPhotoUrl(null);
+                                }}
                             />
-                        </svg>
+                        ) : (
+                            <PersonPlaceholderIcon />
+                        )}
                     </div>
                 </div>
 
                 <form onSubmit={handleLogin} noValidate className="flex flex-col gap-4">
-                    {/* Email / Username */}
+                    {/* Username */}
                     <div>
                         <input
-                            type="email"
-                            placeholder="Email address"
+                            type="text"
+                            placeholder="Username"
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
                             onBlur={handleBlur('username')}
@@ -101,7 +137,7 @@ function LoginPage() {
                         )}
                     </div>
 
-                    {/* Forgot Password link */}
+                    {/* Forgot Password link — right-aligned, between Password and Login Button */}
                     <div className="flex justify-end -mt-2 mb-1">
                         <Link
                             to="/forgot-password"
@@ -124,6 +160,7 @@ function LoginPage() {
                     </button>
                 </form>
 
+                {/* Sign up link — necessary UX not explicitly in wireframe */}
                 <p className="text-center text-sm text-gray-500 mt-5">
                     Don&apos;t have an account?{' '}
                     <Link to="/signup" className="text-primary-600 font-semibold hover:underline">

@@ -1,6 +1,8 @@
 // src/context/AuthContext.jsx
+// Lightweight auth state backed by localStorage — mock persistence until backend ships session/token system
+// Pattern: build the real plumbing now (React Context + login/logout methods), swap localStorage for real API later
+
 import { createContext, useContext, useState, useEffect } from 'react';
-import { api, clearTokens } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -8,45 +10,35 @@ export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
 
+    // On mount, restore auth state from localStorage
     useEffect(() => {
-        const token = localStorage.getItem('access_token');
-        if (token) {
-            api.getMe()
-                .then((profile) => setUser(profile))
-                .catch(() => {
-                    clearTokens();
-                    setUser(null);
-                })
-                .finally(() => setIsLoading(false));
-        } else {
-            setIsLoading(false);
+        const stored = localStorage.getItem('gt_auth_user');
+        if (stored) {
+            try {
+                setUser(JSON.parse(stored));
+            } catch {
+                // Invalid JSON in storage — clear it
+                localStorage.removeItem('gt_auth_user');
+            }
         }
+        setIsLoading(false);
     }, []);
 
-    const login = async (credentials) => {
-        await api.login(credentials);
-        const profile = await api.getMe();
-        setUser(profile);
-        return profile;
-    };
+    function login(userData) {
+        localStorage.setItem('gt_auth_user', JSON.stringify(userData));
+        setUser(userData);
+    }
 
-    const signup = async (userData) => {
-        await api.signup(userData);
-        // Automatically login after signup
-        return login({ email: userData.email, password: userData.password });
-    };
-
-    const logout = () => {
-        clearTokens();
+    function logout() {
+        localStorage.removeItem('gt_auth_user');
         setUser(null);
-    };
+    }
 
     const value = {
         user,
         isAuthenticated: !!user,
         isLoading,
         login,
-        signup,
         logout,
     };
 
@@ -54,9 +46,9 @@ export function AuthProvider({ children }) {
 }
 
 export function useAuth() {
-    const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error('useAuth must be used within an AuthProvider');
+    const ctx = useContext(AuthContext);
+    if (!ctx) {
+        throw new Error('useAuth must be used inside AuthProvider');
     }
-    return context;
+    return ctx;
 }

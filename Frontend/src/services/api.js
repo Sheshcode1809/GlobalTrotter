@@ -1,157 +1,71 @@
 // src/services/api.js
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+import * as localDb from './localDb';
 
-function getAccessToken() {
-    return localStorage.getItem('access_token');
-}
-
-function getRefreshToken() {
-    return localStorage.getItem('refresh_token');
-}
-
-export function setTokens(access_token, refresh_token) {
-    if (access_token) localStorage.setItem('access_token', access_token);
-    if (refresh_token) localStorage.setItem('refresh_token', refresh_token);
-}
-
-export function clearTokens() {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-}
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
 async function request(endpoint, options = {}) {
-    const headers = {
-        'Content-Type': 'application/json',
-        ...options.headers,
-    };
-
-    const token = getAccessToken();
-    if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    let response = await fetch(`${BASE_URL}${endpoint}`, {
+    const res = await fetch(`${BASE_URL}${endpoint}`, {
+        headers: { 'Content-Type': 'application/json', ...options.headers },
         ...options,
-        headers,
     });
-
-    if (response.status === 401 && getRefreshToken() && endpoint !== '/auth/refresh') {
-        try {
-            const refreshRes = await fetch(`${BASE_URL}/auth/refresh`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refresh_token: getRefreshToken() }),
-            });
-
-            if (refreshRes.ok) {
-                const data = await refreshRes.json();
-                setTokens(data.access_token, data.refresh_token);
-                headers['Authorization'] = `Bearer ${data.access_token}`;
-                response = await fetch(`${BASE_URL}${endpoint}`, {
-                    ...options,
-                    headers,
-                });
-            } else {
-                clearTokens();
-            }
-        } catch {
-            clearTokens();
-        }
+    if (!res.ok) {
+        throw new Error(`API error: ${res.status} ${res.statusText}`);
     }
-
-    if (!response.ok) {
-        let errorData;
-        try {
-            errorData = await response.json();
-        } catch {
-            errorData = { detail: `API error: ${response.status} ${response.statusText}` };
-        }
-        const message = typeof errorData.detail === 'string'
-            ? errorData.detail
-            : Array.isArray(errorData.detail)
-                ? errorData.detail
-                    .map((e) => {
-                        const field = e.loc ? e.loc[e.loc.length - 1] : '';
-                        return field ? `${field}: ${e.msg}` : e.msg;
-                    })
-                    .join('; ')
-                : 'An unexpected error occurred.';
-        throw new Error(message);
-    }
-
-    return response.json();
+    return res.json();
 }
 
 export const api = {
-    // Auth endpoints
-    login: async (credentials) => {
-        const payload = {
-            email: credentials.email || credentials.username,
-            password: credentials.password,
-        };
-        const res = await request('/auth/login', {
-            method: 'POST',
-            body: JSON.stringify(payload),
-        });
-        setTokens(res.access_token, res.refresh_token);
-        return res;
+    login: ({ username, password }) => {
+        const user = localDb.authenticateUser(username, password);
+        return user ? Promise.resolve(user) : Promise.reject(new Error('Invalid demo credentials'));
     },
-
-    signup: async (userData) => {
-        const payload = {
-            first_name: userData.firstName || userData.first_name || '',
-            last_name: userData.lastName || userData.last_name || '',
-            email: userData.email || '',
-            phone_number: userData.phone || userData.phoneNumber || userData.phone_number || '',
-            city: userData.city || '',
-            country: userData.country || '',
-            password: userData.password || '',
-            additional_info: userData.additionalInfo || userData.additional_info || null,
-        };
-        return request('/auth/signup', {
-            method: 'POST',
-            body: JSON.stringify(payload),
-        });
+    signup: (userData) => Promise.resolve(localDb.createUser(userData)),
+    getTrips: () => Promise.resolve(localDb.getAllTrips()),
+    createTrip: (payload) => Promise.resolve(localDb.createTrip(payload)),
+    getTripById: (id) => {
+        const trip = localDb.getTripById(id);
+        return trip ? Promise.resolve(trip) : Promise.reject(new Error('Trip not found'));
     },
-
-    getMe: () => request('/auth/me'),
-
-    // Trips endpoints
-    getTrips: () => request('/trips'),
-
-    createTrip: (tripData) => {
-        const payload = {
-            title: tripData.tripName || tripData.title || tripData.name,
-            destination_name: tripData.place || tripData.destination_name || 'Destination',
-            country: tripData.country || 'Global',
-            start_date: tripData.startDate || tripData.start_date,
-            end_date: tripData.endDate || tripData.end_date,
-            budget: tripData.budget ? parseFloat(tripData.budget) : null,
-            notes: tripData.notes || null,
-        };
-        return request('/trips', {
-            method: 'POST',
-            body: JSON.stringify(payload),
-        });
-    },
-
-    getTripById: (id) => request(`/trips/${id}`),
-
+    getTripBudget: (id) => Promise.resolve(localDb.getItineraryByTripId(id)),
+    updateTrip: (id, updates) => Promise.resolve(localDb.updateTrip(id, updates)),
+    updateItinerary: (id, itinerary) => Promise.resolve(localDb.updateItinerary(id, itinerary)),
+    deleteTrip: (id) => Promise.resolve(localDb.deleteTrip(id)),
+    getUsers: () => Promise.resolve(localDb.getAllUsers()),
+    deleteUser: (email) => Promise.resolve(localDb.deleteUser(email)),
     searchCities: (query) =>
-        Promise.resolve([
-            { id: '1', name: 'Tokyo, Japan' },
-            { id: '2', name: 'Paris, France' },
-            { id: '3', name: 'New York, USA' },
-            { id: '4', name: 'Kyoto, Japan' },
-        ].filter((c) => c.name.toLowerCase().includes(query.toLowerCase()))),
+        request(`/cities?search=${encodeURIComponent(query)}`),
 };
 
+// Local avatar lookup — mock persistence layer until backend adds file storage
+// Keyed by username/email; returns base64 data URL or null
 export const localAvatarLookup = (usernameOrEmail) => {
     if (!usernameOrEmail?.trim()) return null;
     return localStorage.getItem(`gt_avatar_${usernameOrEmail.trim()}`) || null;
 };
 
+// Store avatar to localStorage — used during signup
 export const localAvatarStore = (usernameOrEmail, base64DataUrl) => {
     if (!usernameOrEmail?.trim() || !base64DataUrl) return;
     localStorage.setItem(`gt_avatar_${usernameOrEmail.trim()}`, base64DataUrl);
+};
+
+// Password reset functions — mock until backend ships email-sending endpoint
+import { generateResetToken, validateResetToken, clearResetToken } from '../utils/passwordReset';
+
+export const requestPasswordReset = (email) => {
+    // TODO: replace with a real backend call once an email-sending endpoint exists.
+    const token = generateResetToken(email);
+    return Promise.resolve({ token }); // resolved locally, no network call yet
+};
+
+export const isResetTokenValid = (email, token) => validateResetToken(email, token);
+
+export const resetPassword = ({ email, token, newPassword }) => {
+    // TODO: replace with a real backend call once a reset endpoint exists.
+    if (!validateResetToken(email, token)) {
+        return Promise.reject(new Error('Invalid or expired token'));
+    }
+    clearResetToken(email);
+    localDb.updatePassword(email, newPassword);
+    return Promise.resolve({ success: true });
 };

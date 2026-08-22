@@ -1,24 +1,31 @@
 // src/components/trips/CreateTripModal.jsx
-// NOTE: Implemented as a modal (not a separate route) because wireframe Screen 4
-// is triggered from the "+ Plan a trip" FAB on the Dashboard — modal UX is cleaner
-// and avoids a full navigation for a quick form. Full route (/trips/new) can be
-// added in Phase 3 if needed.
-
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Modal from '../common/Modal';
 import DatePicker from '../common/DatePicker';
-import Card from '../common/Card';
+import ImageWithFallback from '../common/ImageWithFallback';
 import { isRequired, isTodayOrLater, isDateNotBefore } from '../../utils/validators';
 import { api } from '../../services/api';
+import { useToast } from '../common/Toast';
+import { mockExploreResults } from '../../data/mockData';
+import { getTripStatus } from '../../utils/tripStatus';
+
+// NOTE: picsum.photos images are demo placeholders — swap for licensed imagery before launch.
 
 const today = new Date().toISOString().split('T')[0];
 
 const emptyForm = {
-    tripName: '',
-    place: '',
+    title: '',
+    destinationName: '',
+    country: '',
     startDate: '',
     endDate: '',
+    budget: '',
+    notes: '',
 };
+
+// First 6 explore results as suggestion cards
+const suggestionCards = mockExploreResults.slice(0, 6);
 
 function Field({ label, error, children }) {
     return (
@@ -30,22 +37,62 @@ function Field({ label, error, children }) {
     );
 }
 
-function CreateTripModal({ isOpen, onClose, onCreated }) {
+// Small photo card for the suggestions grid
+function SuggestionCard({ result, onSelect }) {
+    const imgSrc = `https://picsum.photos/seed/${result.id}/300/200`;
+    return (
+        <button
+            type="button"
+            onClick={() => onSelect(result.name)}
+            className="group relative rounded-xl overflow-hidden aspect-square
+                       shadow-card hover:shadow-card-hover hover:-translate-y-0.5
+                       transition-all duration-200 focus:outline-none focus:ring-2
+                       focus:ring-primary-500 focus:ring-offset-1 text-left"
+            aria-label={`Select ${result.name}`}
+        >
+            <ImageWithFallback
+                src={imgSrc}
+                alt={result.name}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent" />
+            <p className="absolute bottom-2 left-2 right-1 text-white text-xs font-semibold leading-tight truncate">
+                {result.name}
+            </p>
+        </button>
+    );
+}
+
+function CreateTripModal({ isOpen, onClose, onCreated, initialValues }) {
+    const navigate = useNavigate();
+    const { showToast } = useToast();
     const [form, setForm] = useState(emptyForm);
     const [errors, setErrors] = useState({});
     const [isLoading, setIsLoading] = useState(false);
     const [apiError, setApiError] = useState('');
 
+    useEffect(() => {
+        if (isOpen && initialValues) {
+            setForm((prev) => ({ ...prev, ...initialValues }));
+        }
+    }, [isOpen, initialValues]);
+
     const inputClass =
-        'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 ' +
+        'w-full px-3 py-2 border border-gray-200 rounded-xl text-sm text-gray-900 ' +
         'placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition';
 
     const set = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
+    function handleSuggestionSelect(name) {
+        setForm((prev) => ({ ...prev, destinationName: name }));
+        setErrors((prev) => ({ ...prev, destinationName: undefined }));
+    }
+
     function validate() {
         const e = {};
-        if (!isRequired(form.tripName)) e.tripName = 'Trip name is required.';
-        if (!isRequired(form.place)) e.place = 'Please select a place.';
+        if (!isRequired(form.title)) e.title = 'Trip title is required.';
+        if (!isRequired(form.destinationName)) e.destinationName = 'Destination name is required.';
+        if (!isRequired(form.country)) e.country = 'Country is required.';
         if (!isRequired(form.startDate)) {
             e.startDate = 'Start date is required.';
         } else if (!isTodayOrLater(form.startDate)) {
@@ -55,6 +102,11 @@ function CreateTripModal({ isOpen, onClose, onCreated }) {
             e.endDate = 'End date is required.';
         } else if (!isDateNotBefore(form.endDate, form.startDate)) {
             e.endDate = 'End date cannot be before start date.';
+        }
+        if (!isRequired(form.budget)) {
+            e.budget = 'Budget is required.';
+        } else if (Number.isNaN(Number(form.budget)) || Number(form.budget) < 0) {
+            e.budget = 'Budget must be a number of 0 or more.';
         }
         return e;
     }
@@ -66,17 +118,26 @@ function CreateTripModal({ isOpen, onClose, onCreated }) {
         setErrors({});
         setApiError('');
         setIsLoading(true);
+        const payload = {
+            title: form.title,
+            destination_name: form.destinationName,
+            country: form.country,
+            start_date: form.startDate,
+            end_date: form.endDate,
+            budget: Number(form.budget),
+            status: getTripStatus({ start_date: form.startDate, end_date: form.endDate }),
+            ...(form.notes.trim() && { notes: form.notes.trim() }),
+        };
         try {
-            await api.createTrip(form);
-            if (onCreated) onCreated(form);
-        } catch {
-            // Backend not live yet — treat as success in Phase 2 (mock fallback)
-            console.log('Created trip (mock):', form);
-            if (onCreated) onCreated(form);
+            const newTrip = await api.createTrip(payload);
+            if (onCreated) onCreated(newTrip);
+            onClose();
+            navigate(`/trips/${newTrip.id}`);
+            setForm(emptyForm);
+        } catch (error) {
+            setApiError(error.message || 'Unable to create trip.');
         } finally {
             setIsLoading(false);
-            setForm(emptyForm);
-            onClose();
         }
     }
 
@@ -91,28 +152,38 @@ function CreateTripModal({ isOpen, onClose, onCreated }) {
         <Modal isOpen={isOpen} onClose={handleClose} title="Plan a new trip">
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
 
-                {/* Trip Name */}
-                <Field label="Trip Name" error={errors.tripName}>
+                {/* Title */}
+                <Field label="Title" error={errors.title}>
                     <input
                         type="text"
-                        placeholder="e.g. Europe Summer 2025"
-                        value={form.tripName}
-                        onChange={set('tripName')}
+                        placeholder="Trip title"
+                        value={form.title}
+                        onChange={set('title')}
                         className={inputClass}
                     />
                 </Field>
 
-                {/* Select a Place */}
-                <Field label="Select a Place" error={errors.place}>
-                    <input
-                        type="text"
-                        placeholder="Search for a city or destination…"
-                        value={form.place}
-                        onChange={set('place')}
-                        className={inputClass}
-                    />
-                    {/* TODO: wire to city search API (api.searchCities) once backend /cities endpoint is live (Hour 3 handoff) */}
-                </Field>
+                {/* Destination / Country */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Field label="Destination Name" error={errors.destinationName}>
+                        <input
+                            type="text"
+                            placeholder="Destination name"
+                            value={form.destinationName}
+                            onChange={set('destinationName')}
+                            className={inputClass}
+                        />
+                    </Field>
+                    <Field label="Country" error={errors.country}>
+                        <input
+                            type="text"
+                            placeholder="Country"
+                            value={form.country}
+                            onChange={set('country')}
+                            className={inputClass}
+                        />
+                    </Field>
+                </div>
 
                 {/* Start / End Date */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -136,14 +207,44 @@ function CreateTripModal({ isOpen, onClose, onCreated }) {
                     </Field>
                 </div>
 
+                {/* Budget */}
+                <Field label="Budget" error={errors.budget}>
+                    <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">₹</span>
+                        <input
+                            type="number"
+                            min="0"
+                            placeholder="0"
+                            value={form.budget}
+                            onChange={set('budget')}
+                            className={`${inputClass} pl-7`}
+                        />
+                    </div>
+                </Field>
+
+                {/* Notes */}
+                <Field label="Notes">
+                    <textarea
+                        placeholder="Notes (optional)"
+                        value={form.notes}
+                        onChange={set('notes')}
+                        rows="3"
+                        className={inputClass}
+                    />
+                </Field>
+
                 {/* Suggestions */}
                 <div>
                     <p className="text-sm font-semibold text-gray-700 mb-3">
-                        Suggestions for Places to Visit / Activities to Perform
+                        Popular Destinations — tap to select
                     </p>
-                    <div className="grid grid-cols-3 gap-3">
-                        {Array.from({ length: 6 }).map((_, i) => (
-                            <Card key={i} />
+                    <div className="grid grid-cols-3 gap-2.5">
+                        {suggestionCards.map((result) => (
+                            <SuggestionCard
+                                key={result.id}
+                                result={result}
+                                onSelect={handleSuggestionSelect}
+                            />
                         ))}
                     </div>
                 </div>
@@ -154,10 +255,14 @@ function CreateTripModal({ isOpen, onClose, onCreated }) {
                 <button
                     type="submit"
                     disabled={isLoading}
-                    className={`w-full py-2.5 rounded-lg font-semibold text-sm text-white transition-colors duration-150 mt-2
-            ${isLoading ? 'bg-primary-400 cursor-not-allowed' : 'bg-primary-600 hover:bg-primary-700'}`}
+                    className={`w-full py-2.5 rounded-xl font-semibold text-sm text-white
+                                transition-all duration-200 mt-2
+                                ${isLoading
+                            ? 'bg-primary-400 cursor-not-allowed'
+                            : 'bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-700 hover:to-primary-600 shadow-card hover:shadow-floating hover:-translate-y-0.5'
+                        }`}
                 >
-                    {isLoading ? 'Creating…' : 'Create Trip'}
+                    {isLoading ? 'Creating…' : 'Create Trip ✈️'}
                 </button>
             </form>
         </Modal>

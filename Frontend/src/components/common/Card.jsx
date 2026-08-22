@@ -1,15 +1,12 @@
 // src/components/common/Card.jsx
 // Generic placeholder card — used for regional selections, activity suggestions, etc.
 function Card({ title, image, children, onClick }) {
-    return (
-        <div
-            onClick={onClick}
-            className={`flex flex-col items-center justify-center border border-gray-200 rounded-lg bg-white
-        aspect-square min-w-[120px] p-3 transition-shadow duration-150 hover:shadow-md
-        ${onClick ? 'cursor-pointer' : ''}`}
-        >
+    const isInteractive = !!onClick;
+    
+    const cardContent = (
+        <>
             {image && (
-                <img src={image} alt={title || 'card'} className="w-full h-2/3 object-cover rounded-md mb-2" />
+                <img src={image} alt={title || 'Card'} className="w-full h-2/3 object-cover rounded-md mb-2" />
             )}
             {children || (
                 <div className="flex flex-col items-center justify-center h-full gap-1 text-center">
@@ -24,6 +21,27 @@ function Card({ title, image, children, onClick }) {
                     {title && <p className="text-xs font-medium text-gray-500 mt-1 truncate w-full text-center">{title}</p>}
                 </div>
             )}
+        </>
+    );
+
+    if (isInteractive) {
+        return (
+            <button
+                onClick={onClick}
+                className="flex flex-col items-center justify-center border border-gray-200 rounded-lg bg-white
+                    aspect-square min-w-[120px] p-3 transition-all duration-150 hover:shadow-md
+                    focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 cursor-pointer"
+                aria-label={title || 'Card button'}
+            >
+                {cardContent}
+            </button>
+        );
+    }
+
+    return (
+        <div className="flex flex-col items-center justify-center border border-gray-200 rounded-lg bg-white
+            aspect-square min-w-[120px] p-3">
+            {cardContent}
         </div>
     );
 }

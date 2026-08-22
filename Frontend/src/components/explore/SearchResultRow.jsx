@@ -1,49 +1,59 @@
 // src/components/explore/SearchResultRow.jsx
-// Full-width result row for the Explore page (Screen 8)
-// Shows city/activity name and one-line description
+// Full-width result row for the Explore page.
+// Shows destination name, description, and a type badge.
 
-function SearchResultRow({ result }) {
-    const { name, details, type } = result;
+// Destination emoji map for Indian/popular destinations
+const destinationEmoji = {
+    'goa': '🏖️',
+    'manali': '🏔️',
+    'jaipur': '🏰',
+    'kerala': '🌴',
+    'rishikesh': '🕉️',
+    'andaman': '🤿',
+    'bali': '🌺',
+    'udaipur': '🛶',
+    'leh': '⛰️',
+    'ladakh': '⛰️',
+    'default': '📍',
+};
 
-    // Type badge (city vs activity)
-    const typeConfig = {
-        city: { bg: 'bg-blue-50', text: 'text-blue-700', label: 'City' },
-        activity: { bg: 'bg-green-50', text: 'text-green-700', label: 'Activity' },
-    };
+function getEmoji(name) {
+    const key = name.toLowerCase().split(/[\s,]/)[0];
+    return destinationEmoji[key] || destinationEmoji.default;
+}
 
-    const config = typeConfig[type] || typeConfig.city;
+function SearchResultRow({ result, onClick }) {
+    const { name, details } = result;
 
     return (
-        <div className="w-full bg-white border border-gray-200 rounded-xl px-5 py-4 
-                        hover:shadow-md hover:border-primary-300 transition-all duration-150 
-                        cursor-pointer group">
-            <div className="flex items-start gap-3">
-                {/* Icon placeholder */}
-                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center">
-                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
+        <button type="button" onClick={onClick} className="w-full bg-white border border-gray-100 rounded-2xl px-5 py-4
+                        shadow-card hover:shadow-card-hover hover:-translate-y-0.5
+                        transition-all duration-200 cursor-pointer group">
+            <div className="flex items-start gap-4">
+                {/* Emoji icon */}
+                <div className="flex-shrink-0 w-11 h-11 rounded-2xl bg-primary-50
+                                flex items-center justify-center text-2xl shadow-sm">
+                    {getEmoji(name)}
                 </div>
 
                 {/* Content */}
                 <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                        <h3 className="text-base font-semibold text-gray-900 truncate 
-                                       group-hover:text-primary-600 transition-colors">
-                            {name}
-                        </h3>
-                        <span className={`flex-shrink-0 inline-flex items-center px-2 py-0.5 
-                                          rounded-full text-xs font-medium ${config.bg} ${config.text}`}>
-                            {config.label}
-                        </span>
-                    </div>
-                    <p className="text-sm text-gray-500 line-clamp-2">{details}</p>
+                    <h3 className="text-base font-semibold text-gray-900
+                                   group-hover:text-primary-600 transition-colors">
+                        {name}
+                    </h3>
+                    <p className="text-sm text-gray-500 mt-0.5 line-clamp-2">{details}</p>
+                </div>
+
+                {/* Arrow indicator */}
+                <div className="flex-shrink-0 text-gray-300 group-hover:text-primary-400
+                                transition-colors self-center">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
                 </div>
             </div>
-        </div>
+        </button>
     );
 }
 

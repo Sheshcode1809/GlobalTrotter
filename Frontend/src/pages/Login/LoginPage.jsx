@@ -1,12 +1,12 @@
 // src/pages/Login/LoginPage.jsx
-// Matches wireframe Screen 1: photo circle → Username → Password → Login button
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { isRequired, isMinLength } from '../../utils/validators';
-import { api } from '../../services/api';
+import { isRequired } from '../../utils/validators';
+import { useAuth } from '../../context/AuthContext';
 
 function LoginPage() {
     const navigate = useNavigate();
+    const { login } = useAuth();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [errors, setErrors] = useState({});
@@ -16,12 +16,8 @@ function LoginPage() {
 
     function validate(u = username, p = password) {
         const e = {};
-        if (!isRequired(u)) e.username = 'Username is required.';
-        if (!isRequired(p)) {
-            e.password = 'Password is required.';
-        } else if (!isMinLength(p, 6)) {
-            e.password = 'Password must be at least 6 characters.';
-        }
+        if (!isRequired(u)) e.username = 'Email or Username is required.';
+        if (!isRequired(p)) e.password = 'Password is required.';
         return e;
     }
 
@@ -30,22 +26,21 @@ function LoginPage() {
         setErrors(validate());
     };
 
-    const isFormValid = Object.keys(validate()).length === 0;
-
     async function handleLogin(e) {
         e.preventDefault();
         setTouched({ username: true, password: true });
         const errs = validate();
-        if (Object.keys(errs).length > 0) { setErrors(errs); return; }
+        if (Object.keys(errs).length > 0) {
+            setErrors(errs);
+            return;
+        }
         setApiError('');
         setIsLoading(true);
         try {
-            await api.login({ username, password });
+            await login({ email: username, password });
             navigate('/dashboard');
-        } catch {
-            // Backend not live yet — navigate anyway for Phase 2 demo
-            console.log('Login (mock):', username, password);
-            navigate('/dashboard');
+        } catch (err) {
+            setApiError(err.message || 'Failed to log in. Please check your credentials.');
         } finally {
             setIsLoading(false);
         }
@@ -59,23 +54,26 @@ function LoginPage() {
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
             <div className="w-full max-w-sm bg-white rounded-2xl shadow-lg p-8">
-
                 {/* Photo circle */}
                 <div className="flex justify-center mb-6">
                     <div className="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center">
                         <svg className="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={1.5}
+                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                            />
                         </svg>
                     </div>
                 </div>
 
                 <form onSubmit={handleLogin} noValidate className="flex flex-col gap-4">
-                    {/* Username */}
+                    {/* Email / Username */}
                     <div>
                         <input
-                            type="text"
-                            placeholder="Username"
+                            type="email"
+                            placeholder="Email address"
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
                             onBlur={handleBlur('username')}
@@ -103,7 +101,7 @@ function LoginPage() {
                         )}
                     </div>
 
-                    {/* Forgot Password link — right-aligned, between Password and Login Button */}
+                    {/* Forgot Password link */}
                     <div className="flex justify-end -mt-2 mb-1">
                         <Link
                             to="/forgot-password"
@@ -122,11 +120,10 @@ function LoginPage() {
                         className={`w-full py-2.5 rounded-lg font-semibold text-sm text-white transition-colors duration-150 mt-1
               ${isLoading ? 'bg-primary-400 cursor-not-allowed' : 'bg-primary-600 hover:bg-primary-700'}`}
                     >
-                        {isLoading ? 'Logging in…' : 'Login Button'}
+                        {isLoading ? 'Logging in…' : 'Login'}
                     </button>
                 </form>
 
-                {/* Sign up link — necessary UX not explicitly in wireframe */}
                 <p className="text-center text-sm text-gray-500 mt-5">
                     Don&apos;t have an account?{' '}
                     <Link to="/signup" className="text-primary-600 font-semibold hover:underline">

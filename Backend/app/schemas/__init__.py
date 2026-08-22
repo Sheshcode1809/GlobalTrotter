@@ -8,6 +8,9 @@ from app.schemas.user import (
     MessageResponse,
 )
 from app.schemas.token import Token, TokenData
+from app.schemas.banner import BannerResponse
+from app.schemas.destination import DestinationResponse
+from app.schemas.trip import TripCreate, TripUpdate, TripResponse
 
 __all__ = [
     "UserCreate",
@@ -19,4 +22,9 @@ __all__ = [
     "MessageResponse",
     "Token",
     "TokenData",
+    "BannerResponse",
+    "DestinationResponse",
+    "TripCreate",
+    "TripUpdate",
+    "TripResponse",
 ]

@@ -6,8 +6,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
-from app.database import engine, Base
-from app.routers.auth import router as auth_router
+from app.database import AsyncSessionLocal, engine, Base
+from app.database_seed import seed_initial_data
+from app.routers import auth_router, landing_router, trips_router
 
 
 @asynccontextmanager
@@ -20,6 +21,11 @@ async def lifespan(app: FastAPI):
     # Startup — create tables if they don't exist
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    # Seed initial landing data
+    async with AsyncSessionLocal() as session:
+        await seed_initial_data(session)
+
     yield
     # Shutdown — dispose engine
     await engine.dispose()
@@ -28,7 +34,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="Authentication API — Login & Signup with JWT",
+    description="GlobalTrotter API — Authentication, Landing Page, and Trip Planner",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -49,6 +55,8 @@ app.add_middleware(
 
 # ─── Routers ──────────────────────────────────────────────────────────────────
 app.include_router(auth_router)
+app.include_router(landing_router)
+app.include_router(trips_router)
 
 
 # ─── Health check ─────────────────────────────────────────────────────────────

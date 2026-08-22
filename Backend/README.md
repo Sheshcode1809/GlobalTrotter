@@ -54,15 +54,32 @@ This will:
 
 ## API Endpoints
 
+### Authentication & Profile
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `POST` | `/auth/signup` | — | Register new user |
+| `POST` | `/auth/signup` | — | Register new user (with optional profile photo upload) |
 | `POST` | `/auth/login` | — | Login → access + refresh token |
 | `POST` | `/auth/refresh` | — | Refresh access token |
 | `POST` | `/auth/forgot-password` | — | Request password reset token |
 | `POST` | `/auth/reset-password` | — | Reset password using reset token |
 | `POST` | `/auth/me/photo` | Bearer token | Upload / update profile picture |
 | `GET` | `/auth/me` | Bearer token | Get current user profile |
+
+### GlobalTrotter Landing Page (Screen 3)
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `GET` | `/landing/banners` | — | Active hero banners |
+| `GET` | `/landing/regional-selections` | — | Top regional selections (Europe, Asia, etc.) |
+
+### Trip Planner & Previous Trips
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `POST` | `/trips` | Bearer token | **+ Plan a trip** (Create new trip) |
+| `GET` | `/trips` | Bearer token | Previous / upcoming trips (Search, Filter, Sort) |
+| `GET` | `/trips/grouped` | Bearer token | Group trips by `country`, `status`, or `year` |
+| `GET` | `/trips/{id}` | Bearer token | Get single trip details |
+| `PUT` | `/trips/{id}` | Bearer token | Update trip details |
+| `DELETE` | `/trips/{id}` | Bearer token | Delete a trip |
 | `GET` | `/health` | — | Health check |
 
 ---

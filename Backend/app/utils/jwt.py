@@ -54,6 +54,16 @@ def create_refresh_token(subject: str) -> str:
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
+def create_password_reset_token(subject: str) -> str:
+    """Create a short-lived password reset token (15 minutes)."""
+    payload = _build_payload(
+        subject=subject,
+        token_type="password_reset",
+        expires_delta=timedelta(minutes=settings.RESET_PASSWORD_TOKEN_EXPIRE_MINUTES),
+    )
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
 def verify_token(token: str, expected_type: str) -> TokenData:
     """
     Verify and decode a JWT.

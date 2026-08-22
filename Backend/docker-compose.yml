@@ -37,6 +37,7 @@ services:
       - ./app:/app/app
       - ./alembic:/app/alembic
       - ./alembic.ini:/app/alembic.ini
+      - ./uploads:/app/uploads
 
 volumes:
   postgres_data:

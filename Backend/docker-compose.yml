@@ -1,5 +1,4 @@
 services:
-  # ── PostgreSQL database ──────────────────────────────────────────────────────
   db:
     image: postgres:16-alpine
     container_name: authdb
@@ -18,26 +17,27 @@ services:
       timeout: 5s
       retries: 5
 
-  # ── FastAPI application ──────────────────────────────────────────────────────
   api:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: auth_api
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://postgres:postgres@db:5432/authdb"
+      SECRET_KEY: "globetrotter-super-secret-key-change-in-production-1234567890"
+      ALGORITHM: "HS256"
+      ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      REFRESH_TOKEN_EXPIRE_DAYS: "7"
+      APP_NAME: "Auth Backend"
+      APP_VERSION: "0.1.0"
+      DEBUG: "true"
+      ALLOWED_ORIGINS: '["http://localhost:3000","http://localhost:5173","http://127.0.0.1:5173"]'
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
-    volumes:
-      # Mount source for hot-reload in development (override below)
-      - ./app:/app/app
-      - ./alembic:/app/alembic
-      - ./alembic.ini:/app/alembic.ini
-      - ./uploads:/app/uploads
 
 volumes:
   postgres_data:

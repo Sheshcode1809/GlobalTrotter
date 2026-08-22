@@ -4,10 +4,31 @@ import ActivityCard from './ActivityCard';
 import DailyBudgetBadge from './DailyBudgetBadge';
 import { formatCurrency } from '../../utils/formatters';
 
-function ItineraryTimelineView({ trip, itinerary, onAddActivity, onAddStop, onGenerateSuggestions }) {
+function ItineraryTimelineView({
+    trip,
+    itinerary,
+    onAddActivity,
+    onUpdateActivity,
+    onDeleteActivity,
+    onAddStop,
+    onDeleteStop,
+    onAddDay,
+    onRemoveDay,
+    onGenerateSuggestions,
+}) {
     const days = itinerary?.days ?? [];
     const [activeDayIndex, setActiveDayIndex] = useState(0);
+    const [newStopInput, setNewStopInput] = useState('');
+    const [isEditingTitle, setIsEditingTitle] = useState(false);
+
     const activeDay = days[activeDayIndex] || days[0];
+
+    function handleStopSubmit(e) {
+        e.preventDefault();
+        if (!newStopInput.trim() || !onAddStop) return;
+        onAddStop(newStopInput.trim());
+        setNewStopInput('');
+    }
 
     return (
         <div className="flex flex-col gap-6">
@@ -16,40 +37,89 @@ function ItineraryTimelineView({ trip, itinerary, onAddActivity, onAddStop, onGe
             <div className="bg-gradient-to-r from-primary-900 via-primary-800 to-indigo-900 rounded-2xl p-6 text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <div className="flex items-center gap-2 text-xs font-semibold text-primary-200 uppercase tracking-widest mb-1">
-                        <span>🏙️ City Destination</span>
+                        <span>🏙️ Destination City</span>
                         <span>•</span>
                         <span>{days.length} Days Itinerary</span>
                     </div>
                     <h2 className="text-2xl font-bold">
                         {trip?.destination_name || 'Destination'}, {trip?.country || 'Global'}
                     </h2>
-                    {itinerary?.stops?.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-3 items-center">
-                            <span className="text-xs text-white/70">Stops:</span>
-                            {itinerary.stops.map((stop) => (
-                                <span key={stop.id || stop.name} className="px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-medium backdrop-blur-sm border border-white/20">
-                                    📍 {stop.name}
-                                </span>
-                            ))}
-                        </div>
+
+                    {/* City Stops with Add/Remove */}
+                    <div className="flex flex-wrap gap-2 mt-3 items-center">
+                        <span className="text-xs text-white/70">City Stops:</span>
+                        {(itinerary?.stops || []).map((stop) => (
+                            <span
+                                key={stop.id || stop.name}
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-white text-xs font-medium backdrop-blur-sm border border-white/20"
+                            >
+                                📍 {stop.name}
+                                {onDeleteStop && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onDeleteStop(stop.id)}
+                                        className="hover:text-red-300 ml-0.5 text-xs font-bold"
+                                        title="Remove Stop"
+                                    >
+                                        ×
+                                    </button>
+                                )}
+                            </span>
+                        ))}
+                    </div>
+
+                    {/* Add Stop Form */}
+                    {onAddStop && (
+                        <form onSubmit={handleStopSubmit} className="flex gap-2 mt-3 max-w-sm">
+                            <input
+                                type="text"
+                                value={newStopInput}
+                                onChange={(e) => setNewStopInput(e.target.value)}
+                                placeholder="Add city stop (e.g. Agra)"
+                                className="px-3 py-1.5 bg-white/15 border border-white/25 rounded-xl text-xs text-white placeholder-white/60 focus:outline-none focus:ring-1 focus:ring-white flex-1"
+                            />
+                            <button
+                                type="submit"
+                                className="px-3 py-1.5 bg-white/25 hover:bg-white/35 rounded-xl text-xs font-semibold text-white transition-colors"
+                            >
+                                + Add Stop
+                            </button>
+                        </form>
                     )}
                 </div>
 
                 {onGenerateSuggestions && (
                     <button
                         onClick={onGenerateSuggestions}
-                        className="px-4 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-semibold rounded-xl border border-white/30 transition-all flex items-center gap-2 self-start md:self-auto"
+                        className="px-4 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-semibold rounded-xl border border-white/30 transition-all flex items-center gap-2 self-start md:self-auto shadow-sm"
                     >
-                        <span>✨ Auto-Generate City Itinerary</span>
+                        <span>✨ Auto-Generate Suggestions</span>
                     </button>
                 )}
             </div>
 
-            {/* ── Day-wise Layout (Tabs) ── */}
+            {/* ── Day-wise Layout (Tabs & Day Management) ── */}
             <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between border-b border-gray-200 pb-2">
                     <h3 className="text-base font-bold text-gray-900">Day-by-Day Timeline</h3>
-                    <span className="text-xs font-semibold text-gray-500">Select a day to inspect activities</span>
+                    <div className="flex items-center gap-2">
+                        {onAddDay && (
+                            <button
+                                onClick={onAddDay}
+                                className="px-3 py-1.5 bg-primary-50 text-primary-700 hover:bg-primary-100 rounded-xl text-xs font-semibold border border-primary-200 transition-colors"
+                            >
+                                + Add Day
+                            </button>
+                        )}
+                        {onRemoveDay && days.length > 1 && (
+                            <button
+                                onClick={() => onRemoveDay(activeDay?.day)}
+                                className="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold border border-red-200 transition-colors"
+                            >
+                                Remove Day {activeDay?.day}
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
@@ -80,7 +150,7 @@ function ItineraryTimelineView({ trip, itinerary, onAddActivity, onAddStop, onGe
                 </div>
             </div>
 
-            {/* ── Active Day Timeline Block ── */}
+            {/* ── Active Day Content & Activity Blocks ── */}
             {activeDay && (
                 <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-card flex flex-col gap-6">
                     {/* Day Title & Date Header */}
@@ -100,17 +170,21 @@ function ItineraryTimelineView({ trip, itinerary, onAddActivity, onAddStop, onGe
                         <DailyBudgetBadge total={activeDay.dailyTotal || 0} label={`Day ${activeDay.day} Total`} />
                     </div>
 
-                    {/* Activity Blocks with Time and Cost */}
+                    {/* Activity Blocks */}
                     <div className="flex flex-col gap-3">
                         {(!activeDay.activities || activeDay.activities.length === 0) ? (
                             <div className="py-8 text-center bg-gray-50/70 rounded-xl border border-dashed border-gray-200">
                                 <p className="text-sm text-gray-500 font-medium mb-1">No activities planned for Day {activeDay.day} yet.</p>
-                                <p className="text-xs text-gray-400">Use the form below or click &quot;Auto-Generate City Itinerary&quot; above to add planned spots.</p>
+                                <p className="text-xs text-gray-400">Add an activity using the form below.</p>
                             </div>
                         ) : (
                             activeDay.activities.map((activity, aIdx) => (
                                 <div key={activity.id || aIdx} className="relative">
-                                    <ActivityCard activity={activity} />
+                                    <ActivityCard
+                                        activity={activity}
+                                        onUpdate={(updated) => onUpdateActivity && onUpdateActivity(activeDay.day, updated)}
+                                        onDelete={(actId) => onDeleteActivity && onDeleteActivity(activeDay.day, actId)}
+                                    />
                                     {/* Vertical Timeline connecting arrow */}
                                     {aIdx < activeDay.activities.length - 1 && (
                                         <div className="flex justify-start pl-6 py-1">
@@ -150,7 +224,7 @@ function ItineraryTimelineView({ trip, itinerary, onAddActivity, onAddStop, onGe
                                 <input
                                     name="name"
                                     required
-                                    placeholder="Activity name (e.g. Visit Red Fort)"
+                                    placeholder="Activity name (e.g. Red Fort)"
                                     className="px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none"
                                 />
                                 <input

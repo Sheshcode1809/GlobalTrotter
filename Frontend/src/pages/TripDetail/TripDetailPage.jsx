@@ -22,7 +22,7 @@ function generateItineraryForCity(cityName, numDays = 3, startDateStr = null) {
     const cityTemplates = {
         delhi: [
             [
-                { id: 'act-d1-1', name: `Arrival at ${city} Airport / Railway Station & Hotel Check-in`, time: '09:00 AM', cost: 0 },
+                { id: 'act-d1-1', name: `Arrival at ${city} Airport & Hotel Check-in`, time: '09:00 AM', cost: 0 },
                 { id: 'act-d1-2', name: 'Guided Tour of Red Fort & Chandni Chowk Rickshaw Ride', time: '11:30 AM', cost: 1200 },
                 { id: 'act-d1-3', name: 'Lunch at Karim’s Authentic Mughlai Restaurant', time: '02:00 PM', cost: 800 },
                 { id: 'act-d1-4', name: 'Sunset Walk around India Gate & Rajpath', time: '06:00 PM', cost: 0 },
@@ -40,7 +40,7 @@ function generateItineraryForCity(cityName, numDays = 3, startDateStr = null) {
         ],
         goa: [
             [
-                { id: 'act-g1-1', name: 'Arrival in Goa, Resort Check-in & Coconut Drink Welcome', time: '11:00 AM', cost: 0 },
+                { id: 'act-g1-1', name: 'Arrival in Goa, Resort Check-in & Beach Welcome', time: '11:00 AM', cost: 0 },
                 { id: 'act-g1-2', name: 'Baga Beach Watersports & Jet Skiing', time: '03:00 PM', cost: 2500 },
                 { id: 'act-g1-3', name: 'Sunset Shack Dinner at Anjuna Beach', time: '07:30 PM', cost: 1800 },
             ],
@@ -140,6 +140,12 @@ function TripDetailPage() {
             .finally(() => setIsLoading(false));
     }, [id]);
 
+    // ── Edit Handlers ──
+    async function saveItineraryChanges(updatedItinerary) {
+        setItinerary(updatedItinerary);
+        await api.updateItinerary(id, updatedItinerary);
+    }
+
     async function handleAddActivity(dayNumber, activity) {
         if (!itinerary) return;
         const updatedDays = itinerary.days.map((d) => {
@@ -154,25 +160,84 @@ function TripDetailPage() {
             return d;
         });
 
-        const updated = { ...itinerary, days: updatedDays };
-        setItinerary(updated);
-        await api.updateItinerary(id, updated);
+        await saveItineraryChanges({ ...itinerary, days: updatedDays });
+    }
+
+    async function handleUpdateActivity(dayNumber, updatedActivity) {
+        if (!itinerary) return;
+        const updatedDays = itinerary.days.map((d) => {
+            if (d.day === dayNumber) {
+                const newActs = (d.activities || []).map((a) => a.id === updatedActivity.id ? updatedActivity : a);
+                return {
+                    ...d,
+                    activities: newActs,
+                    dailyTotal: newActs.reduce((sum, a) => sum + Number(a.cost || 0), 0),
+                };
+            }
+            return d;
+        });
+
+        await saveItineraryChanges({ ...itinerary, days: updatedDays });
+    }
+
+    async function handleDeleteActivity(dayNumber, activityId) {
+        if (!itinerary) return;
+        const updatedDays = itinerary.days.map((d) => {
+            if (d.day === dayNumber) {
+                const newActs = (d.activities || []).filter((a) => a.id !== activityId);
+                return {
+                    ...d,
+                    activities: newActs,
+                    dailyTotal: newActs.reduce((sum, a) => sum + Number(a.cost || 0), 0),
+                };
+            }
+            return d;
+        });
+
+        await saveItineraryChanges({ ...itinerary, days: updatedDays });
     }
 
     async function handleAddStop(name) {
         if (!itinerary) return;
         const newStops = [...(itinerary.stops || []), { id: `stop-${Date.now()}`, name }];
-        const updated = { ...itinerary, stops: newStops };
-        setItinerary(updated);
-        await api.updateItinerary(id, updated);
+        await saveItineraryChanges({ ...itinerary, stops: newStops });
+    }
+
+    async function handleDeleteStop(stopId) {
+        if (!itinerary) return;
+        const newStops = (itinerary.stops || []).filter((s) => s.id !== stopId);
+        await saveItineraryChanges({ ...itinerary, stops: newStops });
+    }
+
+    async function handleAddDay() {
+        if (!itinerary) return;
+        const nextDayNum = (itinerary.days?.length || 0) + 1;
+        const startDate = trip?.start_date ? new Date(trip.start_date + 'T00:00:00') : new Date();
+        startDate.setDate(startDate.getDate() + (nextDayNum - 1));
+        const dateStr = startDate.toISOString().split('T')[0];
+
+        const newDay = {
+            day: nextDayNum,
+            date: dateStr,
+            title: `Day ${nextDayNum} in ${trip?.destination_name || 'Destination'}`,
+            activities: [],
+            dailyTotal: 0,
+        };
+
+        await saveItineraryChanges({ ...itinerary, days: [...(itinerary.days || []), newDay] });
+    }
+
+    async function handleRemoveDay(dayNum) {
+        if (!itinerary || itinerary.days.length <= 1) return;
+        const newDays = itinerary.days.filter((d) => d.day !== dayNum).map((d, idx) => ({ ...d, day: idx + 1 }));
+        await saveItineraryChanges({ ...itinerary, days: newDays });
     }
 
     async function handleGenerateSuggestions() {
         if (!trip) return;
         const daysCount = calculateDaysCount(trip.start_date, trip.end_date);
         const generated = generateItineraryForCity(trip.destination_name, daysCount, trip.start_date);
-        setItinerary(generated);
-        await api.updateItinerary(id, generated);
+        await saveItineraryChanges(generated);
     }
 
     const plannedCosts = (itinerary?.days || []).reduce((sum, d) => sum + Number(d.dailyTotal || 0), 0);
@@ -267,7 +332,12 @@ function TripDetailPage() {
                                 trip={trip}
                                 itinerary={itinerary}
                                 onAddActivity={handleAddActivity}
+                                onUpdateActivity={handleUpdateActivity}
+                                onDeleteActivity={handleDeleteActivity}
                                 onAddStop={handleAddStop}
+                                onDeleteStop={handleDeleteStop}
+                                onAddDay={handleAddDay}
+                                onRemoveDay={handleRemoveDay}
                                 onGenerateSuggestions={handleGenerateSuggestions}
                             />
                         ) : (

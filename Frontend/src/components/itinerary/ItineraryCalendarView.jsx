@@ -8,7 +8,7 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function ItineraryCalendarView({ trip }) {
     // Default to the month of the trip's start date (or current month)
-    const defaultDate = trip?.startDate ? new Date(trip.startDate + 'T00:00:00') : new Date();
+    const defaultDate = trip?.start_date ? new Date(trip.start_date + 'T00:00:00') : new Date();
 
     const [year, setYear] = useState(defaultDate.getFullYear());
     const [month, setMonth] = useState(defaultDate.getMonth());
@@ -26,9 +26,9 @@ function ItineraryCalendarView({ trip }) {
     const weeks = getMonthGrid(year, month);
 
     // Determine if this cell falls in the trip range
-    const tripName = trip?.name ?? 'This Trip';
-    const tripStart = trip?.startDate;
-    const tripEnd = trip?.endDate;
+    const tripName = trip?.title ?? 'This Trip';
+    const tripStart = trip?.start_date;
+    const tripEnd = trip?.end_date;
 
     return (
         <div className="flex flex-col gap-4">
@@ -62,7 +62,7 @@ function ItineraryCalendarView({ trip }) {
                 {/* Weekday header */}
                 <div className="grid grid-cols-7 bg-gray-50 border-b border-gray-200">
                     {WEEKDAYS.map((d) => (
-                        <div key={d} className="py-2 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                        <div key={d} className="py-2 text-center text-xs sm:text-xs font-semibold text-gray-500 uppercase tracking-wide">
                             {d}
                         </div>
                     ))}
@@ -88,14 +88,14 @@ function ItineraryCalendarView({ trip }) {
                                 <div
                                     key={dIdx}
                                     className={[
-                                        'min-h-[72px] p-1.5 border-r last:border-r-0 border-gray-100 flex flex-col gap-1',
+                                        'min-h-[60px] sm:min-h-[72px] p-1 sm:p-1.5 border-r last:border-r-0 border-gray-100 flex flex-col gap-1',
                                         !cell.isCurrentMonth ? 'bg-gray-50' : 'bg-white',
                                     ].join(' ')}
                                 >
                                     {/* Date number */}
                                     <span
                                         className={[
-                                            'text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full',
+                                            'text-[10px] sm:text-xs font-medium w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center rounded-full',
                                             !cell.isCurrentMonth
                                                 ? 'text-gray-300'
                                                 : 'text-gray-700',
@@ -108,14 +108,14 @@ function ItineraryCalendarView({ trip }) {
                                     {inRange && (
                                         <div
                                             className={[
-                                                'flex-1 flex items-center px-1.5 py-0.5',
-                                                'bg-primary-600 text-white text-[10px] font-bold uppercase tracking-wide',
+                                                'flex-1 flex items-center px-1 sm:px-1.5 py-0.5',
+                                                'bg-primary-600 text-white text-[8px] sm:text-[10px] font-bold uppercase tracking-wide',
                                                 'overflow-hidden whitespace-nowrap',
                                                 isRangeStart ? 'rounded-l-full ml-0.5' : '-ml-1.5',
                                                 isRangeEnd ? 'rounded-r-full mr-0.5' : '-mr-1.5',
                                             ].join(' ')}
                                         >
-                                            {isRangeStart ? tripName : '\u00A0'}
+                                            {isRangeStart ? <span className="hidden sm:inline">{tripName}</span> : '\u00A0'}
                                         </div>
                                     )}
                                 </div>
@@ -124,6 +124,7 @@ function ItineraryCalendarView({ trip }) {
                     </div>
                 ))}
             </div>
+
         </div>
     );
 }

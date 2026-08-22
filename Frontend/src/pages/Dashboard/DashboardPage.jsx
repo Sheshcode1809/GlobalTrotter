@@ -1,156 +1,202 @@
 // src/pages/Dashboard/DashboardPage.jsx
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import SearchBar from '../../components/common/SearchBar';
-import Card from '../../components/common/Card';
 import TripCard from '../../components/trips/TripCard';
-import Loader from '../../components/common/Loader';
 import CreateTripModal from '../../components/trips/CreateTripModal';
+import ImageWithFallback from '../../components/common/ImageWithFallback';
 import { api } from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
+import { usePageTitle } from '../../hooks/usePageTitle';
+import { useToast } from '../../components/common/Toast';
+import { mockRegions } from '../../data/mockData';
 
-const mockTrips = [
-    { id: '1', name: 'Tokyo & Kyoto Escape', dateRange: 'Oct 10 – Oct 22, 2025', coverImage: null },
-    { id: '2', name: 'European Grand Tour', dateRange: 'Dec 1 – Dec 20, 2025', coverImage: null },
-    { id: '3', name: 'New York City Break', dateRange: 'Jan 5 – Jan 10, 2026', coverImage: null },
-];
+// ── Skeleton loaders ──────────────────────────────────────────────────────────
+function RegionSkeleton() {
+    return (
+        <div className="flex-shrink-0 w-36 h-36 rounded-2xl bg-gray-200 animate-pulse" />
+    );
+}
 
+function TripCardSkeleton() {
+    return (
+        <div className="flex-shrink-0 w-56 h-40 rounded-2xl bg-gray-200 animate-pulse" />
+    );
+}
+
+// ── Regional photo card ───────────────────────────────────────────────────────
+function RegionCard({ region, onClick }) {
+    const imgSrc = `https://picsum.photos/seed/${region.id}/400/400`;
+    return (
+        <button
+            className="group flex-shrink-0 w-36 h-36 rounded-2xl overflow-hidden
+                       shadow-card hover:shadow-card-hover hover:-translate-y-0.5
+                       transition-all duration-200 focus:outline-none focus:ring-2
+                       focus:ring-primary-500 focus:ring-offset-2 relative text-left"
+            aria-label={`Explore ${region.name}`}
+            onClick={onClick}
+        >
+            <ImageWithFallback
+                src={imgSrc}
+                alt={region.name}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+            {/* gradient overlay */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+            {/* city label */}
+            <div className="absolute bottom-2.5 left-3 right-2">
+                <p className="text-white font-semibold text-sm leading-tight truncate">{region.name}</p>
+                <p className="text-white/70 text-xs">{region.country}</p>
+            </div>
+        </button>
+    );
+}
+
+// ── Page ─────────────────────────────────────────────────────────────────────
 function DashboardPage() {
-    const { user, isAuthenticated } = useAuth();
+    usePageTitle('Dashboard');
+    const { showToast } = useToast();
     const [trips, setTrips] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
-
-    const loadTrips = () => {
-        setIsLoading(true);
-        if (isAuthenticated) {
-            api.getTrips()
-                .then((data) => {
-                    const formatted = data.map((t) => ({
-                        id: t.id,
-                        name: t.title || t.name,
-                        dateRange: `${t.start_date} – ${t.end_date}`,
-                        place: t.destination_name || t.place,
-                        coverImage: t.cover_image,
-                    }));
-                    setTrips(formatted);
-                })
-                .catch(() => setTrips(mockTrips))
-                .finally(() => setIsLoading(false));
-        } else {
-            setTrips(mockTrips);
-            setIsLoading(false);
-        }
-    };
+    const [prefillDestination, setPrefillDestination] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [sortBy, setSortBy] = useState('date');
+    const [groupBy, setGroupBy] = useState('grouped');
 
     useEffect(() => {
-        loadTrips();
-    }, [isAuthenticated]);
+        setIsLoading(true);
+        api.getTrips()
+            .then(setTrips)
+            .finally(() => setIsLoading(false));
+    }, []);
 
-    function handleTripCreated() {
-        loadTrips();
+    function handleTripCreated(newTrip) {
+        const synthetic = {
+            ...newTrip,
+            coverImageSeed: newTrip.destination_name?.toLowerCase().replace(/\s+/g, '-') || 'trip',
+        };
+        setTrips((prev) => [synthetic, ...prev]);
+        showToast('✈️ Trip created successfully!');
     }
 
+    function handleRegionClick(region) {
+        setPrefillDestination({ destinationName: region.name, country: region.country });
+        setIsModalOpen(true);
+    }
+
+    const visibleRegions = mockRegions.filter((region) =>
+        region.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    const sortedTrips = [...trips].sort((a, b) => {
+        if (sortBy === 'budget') return Number(b.budget) - Number(a.budget);
+        if (sortBy === 'name') return a.title.localeCompare(b.title);
+        return new Date(a.start_date) - new Date(b.start_date);
+    });
+    const groupedTrips = ['ongoing', 'upcoming', 'completed'].map((status) => ({
+        status,
+        trips: sortedTrips.filter((trip) => trip.status === status),
+    }));
+
     return (
-        <div className="min-h-screen bg-gray-50">
-            {/* Top bar inside page */}
-            <div className="bg-white border-b border-gray-100 px-4 sm:px-8 py-3 flex items-center justify-between">
-                <span className="text-lg font-bold text-primary-600 tracking-tight">
-                    GlobeTrotter {user?.first_name ? `| Welcome, ${user.first_name}` : ''}
-                </span>
-                <Link
-                    to="/profile"
-                    className="w-9 h-9 rounded-full border-2 border-gray-300 flex items-center justify-center
-            text-gray-500 hover:border-primary-500 hover:text-primary-600 transition-colors"
-                    aria-label="Profile / Settings"
-                >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={1.5}
-                            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0
-                002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0
-                001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0
-                00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0
-                00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0
-                00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0
-                00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0
-                001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-                        />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                </Link>
+        // A3 — gradient-mesh shell
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/60 relative overflow-x-hidden">
+
+            {/* Soft radial glow behind banner */}
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px]
+                            bg-primary-400 opacity-[0.12] blur-3xl rounded-full -z-10 pointer-events-none" />
+
+            {/* ── Top bar inside page (below global Navbar) ── */}
+            <div className="bg-white/70 backdrop-blur-sm border-b border-white/60 px-4 sm:px-8 py-3 flex items-center justify-between">
+                <span className="text-lg font-bold text-primary-600 tracking-tight">GlobeTrotter</span>
             </div>
 
-            <div className="px-4 sm:px-8 py-6 flex flex-col gap-6">
-                {/* Banner Image */}
-                <div
-                    className="w-full h-52 rounded-xl bg-gradient-to-r from-primary-600 to-primary-400
-          flex items-center justify-center text-white"
-                >
-                    <div className="text-center">
-                        <p className="text-2xl font-bold tracking-wide opacity-90">
-                            {user?.first_name ? `Welcome back, ${user.first_name}!` : 'GlobeTrotter'}
-                        </p>
-                        <p className="text-sm opacity-70 mt-1">Discover your next adventure and manage your trips</p>
+            <div className="px-4 sm:px-8 py-6 flex flex-col gap-8">
+
+                {/* ── Hero Banner ── */}
+                <div className="relative w-full h-52 rounded-2xl overflow-hidden shadow-card">
+                    <ImageWithFallback
+                        src="https://picsum.photos/seed/india-travel/1200/400"
+                        alt="Discover your next adventure"
+                        className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-primary-800/75 via-primary-700/50 to-transparent" />
+                    <div className="absolute inset-0 flex flex-col justify-center pl-8">
+                        <p className="text-white/80 text-sm font-medium tracking-wide uppercase mb-1">Welcome back ✈️</p>
+                        <h1 className="text-3xl font-bold text-white leading-tight">
+                            Where to next?
+                        </h1>
+                        <p className="text-white/75 text-sm mt-1">Explore India and beyond — one trip at a time.</p>
                     </div>
                 </div>
 
-                {/* Search + controls bar */}
-                <SearchBar placeholder="Search destinations, trips…" showControls />
+                {/* ── Search + controls bar ── */}
+                <SearchBar
+                    placeholder="Search destinations, trips…"
+                    showControls
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onSortChange={setSortBy}
+                    onGroupChange={setGroupBy}
+                />
 
-                {/* Top Regional Selections */}
+                {/* ── Top Regional Selections ── */}
                 <section>
-                    <h2 className="text-base font-semibold text-gray-800 mb-3">Top Regional Selections</h2>
-                    <div className="flex gap-4 overflow-x-auto pb-1">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                            <div key={i} className="flex-shrink-0 w-28 aspect-square">
-                                <Card />
-                            </div>
-                        ))}
+                    <h2 className="text-xl font-semibold text-gray-800 mb-4">Top Regional Selections</h2>
+                    <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                        {isLoading
+                            ? Array.from({ length: 5 }).map((_, i) => <RegionSkeleton key={i} />)
+                            : visibleRegions.map((region) => (
+                                <RegionCard key={region.id} region={region} onClick={() => handleRegionClick(region)} />
+                            ))
+                        }
                     </div>
                 </section>
 
-                {/* Saved Trips */}
+                {/* ── Previous Trips ── */}
                 <section>
-                    <h2 className="text-base font-semibold text-gray-800 mb-3">
-                        {isAuthenticated ? 'My Saved Trips' : 'Previous Trips'}
-                    </h2>
+                    <h2 className="text-xl font-semibold text-gray-800 mb-4">Your Trips</h2>
                     {isLoading ? (
-                        <Loader label="Loading your trips…" />
-                    ) : trips.length === 0 ? (
-                        <div className="bg-white rounded-xl border border-dashed border-gray-300 p-8 text-center">
-                            <p className="text-gray-500 font-medium">No trips planned yet!</p>
-                            <p className="text-xs text-gray-400 mt-1">Click "+ Plan a trip" below to start planning your next journey.</p>
+                        <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                            {Array.from({ length: 3 }).map((_, i) => <TripCardSkeleton key={i} />)}
                         </div>
-                    ) : (
-                        <div className="flex gap-4 overflow-x-auto pb-1">
-                            {trips.map((trip) => (
-                                <TripCard key={trip.id} trip={trip} />
-                            ))}
+                    ) : groupBy === 'grouped' ? groupedTrips.map(({ status, trips: statusTrips }) => statusTrips.length > 0 && (
+                        <div key={status} className="mb-4">
+                            <h3 className="text-sm font-semibold text-gray-500 capitalize mb-2">{status}</h3>
+                            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                                {statusTrips.map((trip) => <TripCard key={trip.id} trip={trip} />)}
+                            </div>
                         </div>
+                    )) : (
+                        <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                            {sortedTrips.map((trip) => <TripCard key={trip.id} trip={trip} />)}
+                        </div>
+                    )}
+                    {!isLoading && trips.length === 0 && (
+                        <p className="text-sm text-gray-400 italic py-4">No trips yet — plan your first one!</p>
                     )}
                 </section>
             </div>
 
-            {/* Floating "+ Plan a trip" FAB */}
+            {/* ── Floating "+ Plan a trip" FAB ── */}
             <button
                 onClick={() => setIsModalOpen(true)}
-                className="fixed bottom-6 right-6 z-40 flex items-center gap-2 bg-primary-600 hover:bg-primary-700
-          text-white font-semibold text-sm px-5 py-3 rounded-full shadow-lg hover:shadow-xl
-          transition-all duration-150 active:scale-95"
+                className="fixed bottom-6 right-6 z-40 flex items-center gap-2
+                           bg-gradient-to-r from-primary-600 to-primary-500
+                           hover:from-primary-700 hover:to-primary-600
+                           text-white font-semibold text-sm px-5 py-3 rounded-full
+                           shadow-floating hover:-translate-y-0.5
+                           transition-all duration-200 active:scale-95"
                 aria-label="Plan a new trip"
             >
                 <span className="text-lg leading-none">+</span>
                 <span>Plan a trip</span>
             </button>
 
-            {/* Create Trip Modal */}
+            {/* ── Create Trip Modal ── */}
             <CreateTripModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 onCreated={handleTripCreated}
+                initialValues={prefillDestination}
             />
         </div>
     );

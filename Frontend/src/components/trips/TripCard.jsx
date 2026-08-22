@@ -1,33 +1,62 @@
 // src/components/trips/TripCard.jsx
+// Photo-card trip tile.
+// Expects trip.coverImageSeed (used to seed picsum), trip.budget (INR).
+// NOTE: picsum.photos seed is a demo placeholder — swap for licensed imagery before launch.
 import { useNavigate } from 'react-router-dom';
+import ImageWithFallback from '../common/ImageWithFallback';
+import { formatCurrency } from '../../utils/formatters';
 
 function TripCard({ trip }) {
     const navigate = useNavigate();
-    const { id, name, dateRange, coverImage } = trip;
+    const { id, title, destination_name, start_date, end_date, coverImageSeed, budget } = trip;
+
+    // Build a friendly date-range label from the contract's raw dates
+    const displayDateRange = start_date && end_date
+        ? `${new Date(start_date + 'T00:00:00').toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })} – ${new Date(end_date + 'T00:00:00').toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}`
+        : null;
+
+    const imgSrc = coverImageSeed
+        ? `https://picsum.photos/seed/${coverImageSeed}/400/300`
+        : `https://picsum.photos/seed/${id}/400/300`;
 
     return (
-        <div
+        <button
             onClick={() => navigate(`/trips/${id}`)}
-            className="flex-shrink-0 w-56 rounded-lg border border-gray-200 bg-white shadow-sm
-        hover:shadow-md transition-shadow duration-150 cursor-pointer overflow-hidden"
+            className="group flex-shrink-0 w-56 rounded-2xl overflow-hidden shadow-card
+                hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200
+                cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2
+                relative text-left"
+            aria-label={`View trip: ${title}`}
         >
-            {/* Cover */}
-            <div className="w-full h-32 bg-gradient-to-br from-primary-100 to-primary-50 flex items-center justify-center">
-                {coverImage ? (
-                    <img src={coverImage} alt={name} className="w-full h-full object-cover" />
-                ) : (
-                    <svg className="w-10 h-10 text-primary-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                            d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064" />
-                    </svg>
+            {/* Full-bleed cover photo */}
+            <div className="relative w-full h-40 overflow-hidden">
+                <ImageWithFallback
+                    src={imgSrc}
+                    alt={title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                {/* Gradient overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+
+                {/* Budget badge — top right */}
+                {budget !== undefined && budget !== null && (
+                    <span className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm
+                                     rounded-full px-2.5 py-1 text-xs font-semibold text-gray-800
+                                     shadow-sm">
+                        {formatCurrency(budget)}
+                    </span>
                 )}
+
+                {/* Trip name + dates over image — bottom left */}
+                <div className="absolute bottom-0 left-0 right-0 px-3 pb-3">
+                    <p className="text-white font-semibold text-sm leading-tight line-clamp-1">{title}</p>
+                    {destination_name && <p className="text-white/80 text-xs mt-0.5">{destination_name}</p>}
+                    {displayDateRange && (
+                        <p className="text-white/80 text-xs">{displayDateRange}</p>
+                    )}
+                </div>
             </div>
-            {/* Info */}
-            <div className="px-3 py-2">
-                <p className="text-sm font-semibold text-gray-800 truncate">{name}</p>
-                {dateRange && <p className="text-xs text-gray-500 mt-0.5">{dateRange}</p>}
-            </div>
-        </div>
+        </button>
     );
 }
 

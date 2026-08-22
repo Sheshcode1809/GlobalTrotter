@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.database import engine, Base
 from app.routers.auth import router as auth_router
+from app.routers.trips import router as trips_router
 
 
 @asynccontextmanager
@@ -28,7 +29,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="Authentication API — Login & Signup with JWT",
+    description="GlobeTrotter API — Auth & Trips",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -49,6 +50,7 @@ app.add_middleware(
 
 # ─── Routers ──────────────────────────────────────────────────────────────────
 app.include_router(auth_router)
+app.include_router(trips_router)
 
 
 # ─── Health check ─────────────────────────────────────────────────────────────

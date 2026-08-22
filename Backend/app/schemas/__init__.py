@@ -8,6 +8,7 @@ from app.schemas.user import (
     MessageResponse,
 )
 from app.schemas.token import Token, TokenData
+from app.schemas.trip import TripCreate, TripResponse
 
 __all__ = [
     "UserCreate",

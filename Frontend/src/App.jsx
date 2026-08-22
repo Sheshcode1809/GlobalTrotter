@@ -1,12 +1,15 @@
 import { BrowserRouter } from 'react-router-dom';
 import Navbar from './components/common/Navbar';
 import AppRoutes from './routes/AppRoutes';
+import { AuthProvider } from './context/AuthContext';
 
 function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <Navbar />
-      <AppRoutes />
+      <AuthProvider>
+        <Navbar />
+        <AppRoutes />
+      </AuthProvider>
     </BrowserRouter>
   );
 }

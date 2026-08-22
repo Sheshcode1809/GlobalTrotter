@@ -1,9 +1,4 @@
 // src/components/trips/CreateTripModal.jsx
-// NOTE: Implemented as a modal (not a separate route) because wireframe Screen 4
-// is triggered from the "+ Plan a trip" FAB on the Dashboard — modal UX is cleaner
-// and avoids a full navigation for a quick form. Full route (/trips/new) can be
-// added in Phase 3 if needed.
-
 import { useState } from 'react';
 import Modal from '../common/Modal';
 import DatePicker from '../common/DatePicker';
@@ -62,21 +57,22 @@ function CreateTripModal({ isOpen, onClose, onCreated }) {
     async function handleSubmit(e) {
         e.preventDefault();
         const errs = validate();
-        if (Object.keys(errs).length > 0) { setErrors(errs); return; }
+        if (Object.keys(errs).length > 0) {
+            setErrors(errs);
+            return;
+        }
         setErrors({});
         setApiError('');
         setIsLoading(true);
         try {
-            await api.createTrip(form);
-            if (onCreated) onCreated(form);
-        } catch {
-            // Backend not live yet — treat as success in Phase 2 (mock fallback)
-            console.log('Created trip (mock):', form);
-            if (onCreated) onCreated(form);
-        } finally {
-            setIsLoading(false);
+            const created = await api.createTrip(form);
+            if (onCreated) onCreated(created);
             setForm(emptyForm);
             onClose();
+        } catch (err) {
+            setApiError(err.message || 'Failed to create trip. Please try again.');
+        } finally {
+            setIsLoading(false);
         }
     }
 
@@ -90,7 +86,6 @@ function CreateTripModal({ isOpen, onClose, onCreated }) {
     return (
         <Modal isOpen={isOpen} onClose={handleClose} title="Plan a new trip">
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-
                 {/* Trip Name */}
                 <Field label="Trip Name" error={errors.tripName}>
                     <input
@@ -111,7 +106,6 @@ function CreateTripModal({ isOpen, onClose, onCreated }) {
                         onChange={set('place')}
                         className={inputClass}
                     />
-                    {/* TODO: wire to city search API (api.searchCities) once backend /cities endpoint is live (Hour 3 handoff) */}
                 </Field>
 
                 {/* Start / End Date */}

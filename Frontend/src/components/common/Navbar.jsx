@@ -1,8 +1,16 @@
 import { useState } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 function Navbar() {
     const [menuOpen, setMenuOpen] = useState(false);
+    const { user, isAuthenticated, logout } = useAuth();
+    const navigate = useNavigate();
+
+    const handleLogout = () => {
+        logout();
+        navigate('/login');
+    };
 
     const navLinks = [
         { to: '/dashboard', label: 'Dashboard' },
@@ -40,20 +48,36 @@ function Navbar() {
                     ))}
                 </div>
 
-                {/* Right side: Auth buttons (hardcoded logged-out state for Phase 1) */}
-                <div className="hidden sm:flex items-center gap-3">
-                    <Link
-                        to="/login"
-                        className="text-gray-600 hover:text-primary-600 font-medium transition-colors duration-150"
-                    >
-                        Login
-                    </Link>
-                    <Link
-                        to="/signup"
-                        className="bg-primary-600 hover:bg-primary-700 text-white font-medium px-4 py-2 rounded-lg transition-colors duration-150"
-                    >
-                        Sign Up
-                    </Link>
+                {/* Right side: Auth buttons */}
+                <div className="hidden sm:flex items-center gap-4">
+                    {isAuthenticated ? (
+                        <div className="flex items-center gap-3">
+                            <span className="text-sm font-medium text-gray-700">
+                                👋 {user?.first_name || user?.email}
+                            </span>
+                            <button
+                                onClick={handleLogout}
+                                className="text-sm font-medium text-gray-600 hover:text-red-600 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-red-200 hover:bg-red-50 transition-colors"
+                            >
+                                Logout
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="flex items-center gap-3">
+                            <Link
+                                to="/login"
+                                className="text-gray-600 hover:text-primary-600 font-medium transition-colors duration-150"
+                            >
+                                Login
+                            </Link>
+                            <Link
+                                to="/signup"
+                                className="bg-primary-600 hover:bg-primary-700 text-white font-medium px-4 py-2 rounded-lg transition-colors duration-150"
+                            >
+                                Sign Up
+                            </Link>
+                        </div>
+                    )}
                 </div>
 
                 {/* Hamburger button (mobile) */}
@@ -64,7 +88,6 @@ function Navbar() {
                     aria-expanded={menuOpen}
                 >
                     {menuOpen ? (
-                        /* X icon */
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
                             className="h-6 w-6"
@@ -76,7 +99,6 @@ function Navbar() {
                             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     ) : (
-                        /* Hamburger icon */
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
                             className="h-6 w-6"
@@ -100,9 +122,10 @@ function Navbar() {
                             to={to}
                             onClick={() => setMenuOpen(false)}
                             className={({ isActive }) =>
-                                `block py-2 px-3 rounded-md font-medium ${isActive
-                                    ? 'text-primary-600 bg-primary-50'
-                                    : 'text-gray-600 hover:text-primary-600 hover:bg-gray-50'
+                                `block py-2 px-3 rounded-md font-medium ${
+                                    isActive
+                                        ? 'text-primary-600 bg-primary-50'
+                                        : 'text-gray-600 hover:text-primary-600 hover:bg-gray-50'
                                 } transition-colors duration-150`
                             }
                         >
@@ -110,20 +133,39 @@ function Navbar() {
                         </NavLink>
                     ))}
                     <div className="pt-2 border-t border-gray-100 flex flex-col gap-2">
-                        <Link
-                            to="/login"
-                            onClick={() => setMenuOpen(false)}
-                            className="block text-center py-2 px-3 rounded-md font-medium text-gray-600 hover:text-primary-600 hover:bg-gray-50 transition-colors"
-                        >
-                            Login
-                        </Link>
-                        <Link
-                            to="/signup"
-                            onClick={() => setMenuOpen(false)}
-                            className="block text-center py-2 px-3 rounded-md font-medium bg-primary-600 hover:bg-primary-700 text-white transition-colors"
-                        >
-                            Sign Up
-                        </Link>
+                        {isAuthenticated ? (
+                            <>
+                                <span className="text-sm font-medium text-gray-700 px-3 py-1">
+                                    Logged in as {user?.first_name || user?.email}
+                                </span>
+                                <button
+                                    onClick={() => {
+                                        setMenuOpen(false);
+                                        handleLogout();
+                                    }}
+                                    className="w-full text-center py-2 px-3 rounded-md font-medium text-red-600 bg-red-50 hover:bg-red-100 transition-colors"
+                                >
+                                    Logout
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <Link
+                                    to="/login"
+                                    onClick={() => setMenuOpen(false)}
+                                    className="block text-center py-2 px-3 rounded-md font-medium text-gray-600 hover:text-primary-600 hover:bg-gray-50 transition-colors"
+                                >
+                                    Login
+                                </Link>
+                                <Link
+                                    to="/signup"
+                                    onClick={() => setMenuOpen(false)}
+                                    className="block text-center py-2 px-3 rounded-md font-medium bg-primary-600 hover:bg-primary-700 text-white transition-colors"
+                                >
+                                    Sign Up
+                                </Link>
+                            </>
+                        )}
                     </div>
                 </div>
             )}

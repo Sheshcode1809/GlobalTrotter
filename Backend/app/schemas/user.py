@@ -1,7 +1,6 @@
 import uuid
 from datetime import datetime
-
-from pydantic import BaseModel, EmailStr, Field, HttpUrl
+from pydantic import BaseModel, EmailStr, Field
 
 
 # ─── Request Schemas ──────────────────────────────────────────────────────────
@@ -9,7 +8,6 @@ from pydantic import BaseModel, EmailStr, Field, HttpUrl
 class UserCreate(BaseModel):
     """Signup request body — mandatory + optional fields."""
 
-    # Mandatory
     first_name: str = Field(..., min_length=1, max_length=100)
     last_name: str = Field(..., min_length=1, max_length=100)
     email: EmailStr
@@ -18,7 +16,18 @@ class UserCreate(BaseModel):
     country: str = Field(..., min_length=1, max_length=100)
     password: str = Field(..., min_length=8, max_length=128)
 
-    # Optional
+    photo_url: str | None = Field(default=None)
+    additional_info: str | None = Field(default=None)
+
+
+class UserProfileUpdate(BaseModel):
+    """Schema for updating user profile."""
+
+    first_name: str | None = Field(default=None, min_length=1, max_length=100)
+    last_name: str | None = Field(default=None, min_length=1, max_length=100)
+    phone_number: str | None = Field(default=None, min_length=7, max_length=20)
+    city: str | None = Field(default=None, min_length=1, max_length=100)
+    country: str | None = Field(default=None, min_length=1, max_length=100)
     photo_url: str | None = Field(default=None)
     additional_info: str | None = Field(default=None)
 
@@ -37,7 +46,7 @@ class ForgotPasswordRequest(BaseModel):
 
 
 class ForgotPasswordResponse(BaseModel):
-    """Forgot password response — includes reset_token for demonstration/testing."""
+    """Forgot password response."""
 
     message: str
     reset_token: str | None = None

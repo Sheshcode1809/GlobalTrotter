@@ -24,7 +24,7 @@ function TripCardSkeleton() {
 
 // ── Regional photo card ───────────────────────────────────────────────────────
 function RegionCard({ region, onClick }) {
-    const imgSrc = `https://picsum.photos/seed/${region.id}/400/400`;
+    const imgSrc = region.image_url || `https://picsum.photos/seed/${region.id || region.name}/400/400`;
     return (
         <button
             className="group flex-shrink-0 w-36 h-36 rounded-2xl overflow-hidden
@@ -44,7 +44,7 @@ function RegionCard({ region, onClick }) {
             {/* city label */}
             <div className="absolute bottom-2.5 left-3 right-2">
                 <p className="text-white font-semibold text-sm leading-tight truncate">{region.name}</p>
-                <p className="text-white/70 text-xs">{region.country}</p>
+                <p className="text-white/70 text-xs truncate">{region.region_name || region.country || 'Destination'}</p>
             </div>
         </button>
     );
@@ -55,6 +55,7 @@ function DashboardPage() {
     usePageTitle('Dashboard');
     const { showToast } = useToast();
     const [trips, setTrips] = useState([]);
+    const [destinations, setDestinations] = useState(mockRegions);
     const [isLoading, setIsLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [prefillDestination, setPrefillDestination] = useState(null);
@@ -64,8 +65,16 @@ function DashboardPage() {
 
     useEffect(() => {
         setIsLoading(true);
-        api.getTrips()
-            .then(setTrips)
+        Promise.all([
+            api.getTrips().catch(() => []),
+            api.getDestinations().catch(() => mockRegions),
+        ])
+            .then(([tripsData, destsData]) => {
+                setTrips(tripsData);
+                if (destsData && destsData.length > 0) {
+                    setDestinations(destsData);
+                }
+            })
             .finally(() => setIsLoading(false));
     }, []);
 
@@ -79,25 +88,42 @@ function DashboardPage() {
     }
 
     function handleRegionClick(region) {
-        setPrefillDestination({ destinationName: region.name, country: region.country });
+        setPrefillDestination({ destinationName: region.name, country: region.region_name || region.country || 'Global' });
         setIsModalOpen(true);
     }
 
-    const visibleRegions = mockRegions.filter((region) =>
-        region.name.toLowerCase().includes(searchQuery.toLowerCase())
+    function handlePlanCustomCity() {
+        setPrefillDestination({ destinationName: searchQuery.trim(), country: 'Custom Location' });
+        setIsModalOpen(true);
+    }
+
+    const query = searchQuery.trim().toLowerCase();
+
+    const visibleRegions = destinations.filter((region) =>
+        region.name.toLowerCase().includes(query) ||
+        (region.region_name && region.region_name.toLowerCase().includes(query)) ||
+        (region.description && region.description.toLowerCase().includes(query))
     );
-    const sortedTrips = [...trips].sort((a, b) => {
-        if (sortBy === 'budget') return Number(b.budget) - Number(a.budget);
-        if (sortBy === 'name') return a.title.localeCompare(b.title);
+
+    const filteredTrips = trips.filter((trip) =>
+        !query ||
+        (trip.title && trip.title.toLowerCase().includes(query)) ||
+        (trip.destination_name && trip.destination_name.toLowerCase().includes(query)) ||
+        (trip.country && trip.country.toLowerCase().includes(query))
+    );
+
+    const sortedTrips = [...filteredTrips].sort((a, b) => {
+        if (sortBy === 'budget') return Number(b.budget || 0) - Number(a.budget || 0);
+        if (sortBy === 'name') return (a.title || a.name || '').localeCompare(b.title || b.name || '');
         return new Date(a.start_date) - new Date(b.start_date);
     });
+
     const groupedTrips = ['ongoing', 'upcoming', 'completed'].map((status) => ({
         status,
-        trips: sortedTrips.filter((trip) => trip.status === status),
+        trips: sortedTrips.filter((trip) => (trip.status || 'upcoming') === status),
     }));
 
     return (
-        // A3 — gradient-mesh shell
         <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/60 relative overflow-x-hidden">
 
             {/* Soft radial glow behind banner */}
@@ -130,7 +156,7 @@ function DashboardPage() {
 
                 {/* ── Search + controls bar ── */}
                 <SearchBar
-                    placeholder="Search destinations, trips…"
+                    placeholder="Search destinations, trips, or cities…"
                     showControls
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -138,40 +164,90 @@ function DashboardPage() {
                     onGroupChange={setGroupBy}
                 />
 
-                {/* ── Top Regional Selections ── */}
+                {/* ── Top Regional & Featured Selections ── */}
                 <section>
-                    <h2 className="text-xl font-semibold text-gray-800 mb-4">Top Regional Selections</h2>
-                    <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
-                        {isLoading
-                            ? Array.from({ length: 5 }).map((_, i) => <RegionSkeleton key={i} />)
-                            : visibleRegions.map((region) => (
-                                <RegionCard key={region.id} region={region} onClick={() => handleRegionClick(region)} />
-                            ))
-                        }
+                    <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-xl font-semibold text-gray-800">
+                            {query ? `Destinations matching "${searchQuery}"` : 'Top Regional & Featured Selections'}
+                        </h2>
+                        {query && visibleRegions.length > 0 && (
+                            <button
+                                onClick={() => setSearchQuery('')}
+                                className="text-xs font-semibold text-primary-600 hover:underline"
+                            >
+                                Clear search
+                            </button>
+                        )}
                     </div>
+
+                    {isLoading ? (
+                        <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                            {Array.from({ length: 5 }).map((_, i) => <RegionSkeleton key={i} />)}
+                        </div>
+                    ) : visibleRegions.length > 0 ? (
+                        <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                            {visibleRegions.map((region) => (
+                                <RegionCard key={region.id || region.name} region={region} onClick={() => handleRegionClick(region)} />
+                            ))}
+                        </div>
+                    ) : (
+                        /* Message displayed when searching a city not in the preset list */
+                        <div className="bg-white/80 border border-primary-100 rounded-2xl p-6 text-center shadow-card max-w-2xl mx-auto my-2">
+                            <span className="text-4xl block mb-2">🌍</span>
+                            <h3 className="text-lg font-bold text-gray-900 mb-1">
+                                &quot;{searchQuery}&quot; is not in our featured list
+                            </h3>
+                            <p className="text-sm text-gray-600 mb-4">
+                                No pre-listed destination matches your search. But you can still plan a trip to <span className="font-semibold text-primary-600">&quot;{searchQuery}&quot;</span> right away!
+                            </p>
+                            <div className="flex justify-center gap-3">
+                                <button
+                                    onClick={handlePlanCustomCity}
+                                    className="px-5 py-2.5 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-700 hover:to-primary-600 text-white text-sm font-semibold rounded-xl shadow-card transition-all"
+                                >
+                                    + Plan a trip to &quot;{searchQuery}&quot;
+                                </button>
+                                <button
+                                    onClick={() => setSearchQuery('')}
+                                    className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-xl transition-colors"
+                                >
+                                    Clear search
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </section>
 
-                {/* ── Previous Trips ── */}
+                {/* ── Your Trips ── */}
                 <section>
                     <h2 className="text-xl font-semibold text-gray-800 mb-4">Your Trips</h2>
                     {isLoading ? (
                         <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
                             {Array.from({ length: 3 }).map((_, i) => <TripCardSkeleton key={i} />)}
                         </div>
-                    ) : groupBy === 'grouped' ? groupedTrips.map(({ status, trips: statusTrips }) => statusTrips.length > 0 && (
-                        <div key={status} className="mb-4">
-                            <h3 className="text-sm font-semibold text-gray-500 capitalize mb-2">{status}</h3>
-                            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
-                                {statusTrips.map((trip) => <TripCard key={trip.id} trip={trip} />)}
+                    ) : groupBy === 'grouped' ? (
+                        groupedTrips.map(({ status, trips: statusTrips }) => statusTrips.length > 0 && (
+                            <div key={status} className="mb-4">
+                                <h3 className="text-sm font-semibold text-gray-500 capitalize mb-2">{status}</h3>
+                                <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                                    {statusTrips.map((trip) => <TripCard key={trip.id} trip={trip} />)}
+                                </div>
                             </div>
-                        </div>
-                    )) : (
+                        ))
+                    ) : (
                         <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
                             {sortedTrips.map((trip) => <TripCard key={trip.id} trip={trip} />)}
                         </div>
                     )}
-                    {!isLoading && trips.length === 0 && (
-                        <p className="text-sm text-gray-400 italic py-4">No trips yet — plan your first one!</p>
+
+                    {!isLoading && sortedTrips.length === 0 && (
+                        <div className="py-6 text-center">
+                            <p className="text-sm text-gray-500 italic">
+                                {query
+                                    ? `No personal trips found matching "${searchQuery}".`
+                                    : 'No trips yet — plan your first one!'}
+                            </p>
+                        </div>
                     )}
                 </section>
             </div>

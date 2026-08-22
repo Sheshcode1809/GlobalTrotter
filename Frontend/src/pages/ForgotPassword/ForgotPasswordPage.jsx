@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isRequired, isValidEmail } from '../../utils/validators';
-import { requestPasswordReset } from '../../services/api';
+import { api } from '../../services/api';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { useToast } from '../../components/common/Toast';
 
@@ -35,12 +35,12 @@ function ForgotPasswordPage() {
         if (err) { setError(err); return; }
         setIsSubmitting(true);
         try {
-            const { token } = await requestPasswordReset(email);
-            setResetToken(token);
+            const res = await api.forgotPassword(email);
+            setResetToken(res.reset_token || '');
             setState('sent');
             showToast('📧 Reset link sent! Check your email.');
-        } catch {
-            setError('Something went wrong. Please try again.');
+        } catch (err) {
+            setError(err.message || 'Something went wrong. Please try again.');
         } finally {
             setIsSubmitting(false);
         }
@@ -126,26 +126,26 @@ function ForgotPasswordPage() {
                             </p>
                         </div>
 
-                        {/* Demo mode box */}
-                        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-6">
-                            <div className="flex items-start gap-2 mb-2">
-                                <svg className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                <div className="flex-1">
-                                    <p className="text-sm font-semibold text-amber-900 mb-1">Demo Mode</p>
-                                    <p className="text-xs text-amber-800 mb-3">No email service yet. Use this link:</p>
-                                    <button
-                                        onClick={() => navigate(resetLink)}
-                                        className="w-full text-left px-3 py-2 bg-white border border-amber-300 rounded-xl
-                                                   text-sm text-amber-900 hover:bg-amber-100 transition-colors truncate"
-                                    >
-                                        {resetLink}
-                                    </button>
+                        {resetToken && (
+                            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-6">
+                                <div className="flex items-start gap-2 mb-2">
+                                    <svg className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <div className="flex-1">
+                                        <p className="text-sm font-semibold text-amber-900 mb-1">Generated Reset Link</p>
+                                        <button
+                                            onClick={() => navigate(resetLink)}
+                                            className="w-full text-left px-3 py-2 bg-white border border-amber-300 rounded-xl
+                                                       text-sm text-amber-900 hover:bg-amber-100 transition-colors truncate"
+                                        >
+                                            {resetLink}
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        )}
 
                         <div className="text-center space-y-3">
                             <p className="text-sm text-gray-500">

@@ -9,7 +9,7 @@ logger = logging.getLogger("uvicorn")
 
 
 async def seed_initial_data(db: AsyncSession) -> None:
-    """Seed initial banners and top regional selections if not present."""
+    """Seed initial banners and top regional & city destinations if not present."""
 
     # 1. Seed Banners
     banner_result = await db.execute(select(Banner))
@@ -42,12 +42,13 @@ async def seed_initial_data(db: AsyncSession) -> None:
         db.add_all(sample_banners)
         logger.info("Seeded initial landing banners.")
 
-    # 2. Seed Top Regional Selections
+    # 2. Seed Top Destinations (Regions & Cities)
     dest_result = await db.execute(select(Destination))
     existing_dests = dest_result.scalars().all()
 
     if not existing_dests:
         sample_destinations = [
+            # Top Regions
             Destination(
                 name="Europe",
                 region_name="Europe",
@@ -88,8 +89,49 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 rating=4.9,
                 is_top_selection=True,
             ),
+            # Cities
+            Destination(
+                name="Tokyo, Japan",
+                region_name="Asia",
+                image_url="https://images.unsplash.com/photo-1503899036084-c55cdd92da26?q=80&w=600",
+                description="Futuristic skyscrapers, historic shrines, world-class dining, and neon nightscapes.",
+                rating=4.9,
+                is_top_selection=False,
+            ),
+            Destination(
+                name="Paris, France",
+                region_name="Europe",
+                image_url="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?q=80&w=600",
+                description="The city of light, art, fashion, gastronomy, and iconic monuments like the Eiffel Tower.",
+                rating=4.8,
+                is_top_selection=False,
+            ),
+            Destination(
+                name="Goa, India",
+                region_name="Asia",
+                image_url="https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?q=80&w=600",
+                description="Golden sandy beaches, vibrant nightlife, Portuguese heritage, and seafood delights.",
+                rating=4.7,
+                is_top_selection=False,
+            ),
+            Destination(
+                name="Manali, India",
+                region_name="Asia",
+                image_url="https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=600",
+                description="Snow-capped Himalayan peaks, pine forests, adventure sports, and serene valley breezes.",
+                rating=4.8,
+                is_top_selection=False,
+            ),
+            Destination(
+                name="New York City, USA",
+                region_name="North America",
+                image_url="https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?q=80&w=600",
+                description="The big apple featuring Times Square, Central Park, Broadway shows, and skyline views.",
+                rating=4.8,
+                is_top_selection=False,
+            ),
         ]
         db.add_all(sample_destinations)
-        logger.info("Seeded initial top regional selections.")
+        logger.info("Seeded initial regional & city destinations.")
 
     await db.commit()

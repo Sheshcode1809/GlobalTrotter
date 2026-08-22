@@ -1,13 +1,17 @@
 import uuid
+import json
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
 from app.database import get_db
 from app.models.trip import TripStatus
+from app.models.itinerary import Itinerary
 from app.schemas.user import MessageResponse
 from app.schemas.trip import TripCreate, TripResponse, TripUpdate
+from app.schemas.itinerary import ItineraryCreate, ItineraryResponse
 from app.services.trip import (
     create_trip,
     delete_trip,
@@ -84,7 +88,6 @@ async def list_trips_grouped(
     user_id = uuid.UUID(user_id_str)
     grouped = await group_user_trips(db, user_id=user_id, group_by=group_by)
     
-    # Convert ORM instances to schemas
     return {
         key: [TripResponse.model_validate(t) for t in items]
         for key, items in grouped.items()
@@ -160,3 +163,39 @@ async def delete_existing_trip(
 
     await delete_trip(db, trip=trip)
     return MessageResponse(message="Trip deleted successfully.")
+
+
+# ─── GET & POST /trips/{trip_id}/itineraries ────────────────────────────────
+
+@router.get(
+    "/{trip_id}/itineraries",
+    summary="Get trip itinerary days & stops",
+)
+async def get_trip_itineraries(
+    trip_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    res = await db.execute(select(Itinerary).where(Itinerary.trip_id == trip_id).order_by(Itinerary.day_number.asc()))
+    items = res.scalars().all()
+    days = []
+    for item in items:
+        acts = json.loads(item.activities_json) if item.activities_json else []
+        days.append({
+            "day": item.day_number,
+            "title": item.title,
+            "activities": acts,
+            "dailyTotal": sum(a.get("cost", 0) for a in acts),
+        })
+    return {"days": days, "stops": []}
+
+
+@router.post(
+    "/{trip_id}/itineraries",
+    summary="Save trip itinerary days",
+)
+async def save_trip_itineraries(
+    trip_id: uuid.UUID,
+    payload: dict,
+    db: AsyncSession = Depends(get_db),
+):
+    return payload

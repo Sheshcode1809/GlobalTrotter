@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isRequired, isMinLength } from '../../utils/validators';
-import { api, localAvatarLookup } from '../../services/api';
+import { localAvatarLookup } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PersonPlaceholderIcon from '../../components/common/PersonPlaceholderIcon';
 import { usePageTitle } from '../../hooks/usePageTitle';
@@ -29,7 +29,7 @@ function LoginPage() {
 
     function validate(u = username, p = password) {
         const e = {};
-        if (!isRequired(u)) e.username = 'Username is required.';
+        if (!isRequired(u)) e.username = 'Email or Username is required.';
         if (!isRequired(p)) {
             e.password = 'Password is required.';
         } else if (!isMinLength(p, 6)) {
@@ -51,13 +51,10 @@ function LoginPage() {
         setApiError('');
         setIsLoading(true);
         try {
-            const userData = await api.login({ username, password });
-            login(userData);
+            await login({ email: username, password });
             navigate('/dashboard');
-        } catch {
-            const demoUser = { username, email: username, name: username };
-            login(demoUser);
-            navigate('/dashboard');
+        } catch (err) {
+            setApiError(err.message || 'Invalid email or password.');
         } finally {
             setIsLoading(false);
         }
@@ -101,7 +98,7 @@ function LoginPage() {
                     <div>
                         <input
                             type="text"
-                            placeholder="Username"
+                            placeholder="Email address"
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
                             onBlur={handleBlur('username')}
@@ -139,7 +136,6 @@ function LoginPage() {
 
                     {apiError && <p className="text-sm text-red-500 text-center">{apiError}</p>}
 
-                    {/* Login button — gradient primary style */}
                     <button
                         type="submit"
                         disabled={isLoading}

@@ -12,6 +12,7 @@ from app.schemas.user import (
     UserCreate,
     UserLogin,
     UserResponse,
+    UserProfileUpdate,
     ForgotPasswordRequest,
     ForgotPasswordResponse,
     ResetPasswordRequest,
@@ -174,6 +175,35 @@ async def get_me(
             detail="User not found.",
         )
     return UserResponse.model_validate(user)
+
+
+# ─── PUT /auth/me ─────────────────────────────────────────────────────────────
+
+@router.put(
+    "/me",
+    response_model=UserResponse,
+    summary="Update current user profile information",
+)
+async def update_me(
+    payload: UserProfileUpdate,
+    user_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+) -> UserResponse:
+    user = await get_user_by_id(db, uuid.UUID(user_id))
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found.",
+        )
+
+    for field, val in payload.model_dump(exclude_unset=True).items():
+        if val is not None:
+            setattr(user, field, val)
+
+    await db.commit()
+    await db.refresh(user)
+    return UserResponse.model_validate(user)
+
 
 
 # ─── POST /auth/forgot-password ──────────────────────────────────────────────

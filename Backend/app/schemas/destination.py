@@ -1,7 +1,15 @@
 import uuid
 from datetime import datetime
+from pydantic import BaseModel, Field
 
-from pydantic import BaseModel
+
+class DestinationCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=255)
+    region_name: str = Field(..., min_length=1, max_length=100)
+    image_url: str = Field(..., min_length=1)
+    description: str | None = Field(default=None)
+    rating: float = Field(default=4.8, ge=0, le=5)
+    is_top_selection: bool = Field(default=False)
 
 
 class DestinationResponse(BaseModel):

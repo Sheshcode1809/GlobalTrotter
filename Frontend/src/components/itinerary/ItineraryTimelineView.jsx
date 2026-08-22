@@ -1,122 +1,178 @@
 // src/components/itinerary/ItineraryTimelineView.jsx
-// Matches wireframe Screen 9: "Itinerary for a selected place"
-// Day tabs → active day's activity list with connecting arrows + daily budget badge
-
 import { useState } from 'react';
 import ActivityCard from './ActivityCard';
 import DailyBudgetBadge from './DailyBudgetBadge';
-import DestinationGuide from './DestinationGuide';
+import { formatCurrency } from '../../utils/formatters';
 
-function ItineraryTimelineView({ trip, itinerary, onAddActivity, onAddStop }) {
+function ItineraryTimelineView({ trip, itinerary, onAddActivity, onAddStop, onGenerateSuggestions }) {
     const days = itinerary?.days ?? [];
     const [activeDayIndex, setActiveDayIndex] = useState(0);
-    const activeDay = days[activeDayIndex];
-
-    if (days.length === 0) {
-        return (
-            <div className="text-center text-gray-400 py-12">
-                No itinerary data available yet.
-            </div>
-        );
-    }
+    const activeDay = days[activeDayIndex] || days[0];
 
     return (
         <div className="flex flex-col gap-6">
-            {/* Section heading */}
-            <h2 className="text-lg font-semibold text-gray-800">
-                Itinerary for a selected place
-            </h2>
-            {onAddActivity && trip?.destination_name && (
-                <DestinationGuide
-                    destination={trip.destination_name}
-                    onAddActivity={(activity) => onAddActivity(activeDay?.day, activity)}
-                />
-            )}
-            {onAddStop && (
-                <form className="flex gap-2" onSubmit={(event) => {
-                    event.preventDefault();
-                    const form = event.currentTarget;
-                    onAddStop(form.elements.stop.value);
-                    form.reset();
-                }}>
-                    <input name="stop" required placeholder="Add a city or stop" className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm" />
-                    <button type="submit" className="px-3 py-2 rounded-lg border border-primary-200 text-primary-600 text-sm font-semibold">+ Add Stop</button>
-                </form>
-            )}
-            {itinerary?.stops?.length > 0 && <div className="flex flex-wrap gap-2">{itinerary.stops.map((stop) => <span key={stop.id} className="px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-medium">{stop.name}</span>)}</div>}
 
-            {/* Day tabs */}
-            <div className="flex flex-wrap gap-2 overflow-x-auto pb-2 sm:flex-nowrap">
-                {days.map((day, idx) => (
+            {/* ── City Header Card ── */}
+            <div className="bg-gradient-to-r from-primary-900 via-primary-800 to-indigo-900 rounded-2xl p-6 text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div className="flex items-center gap-2 text-xs font-semibold text-primary-200 uppercase tracking-widest mb-1">
+                        <span>🏙️ City Destination</span>
+                        <span>•</span>
+                        <span>{days.length} Days Itinerary</span>
+                    </div>
+                    <h2 className="text-2xl font-bold">
+                        {trip?.destination_name || 'Destination'}, {trip?.country || 'Global'}
+                    </h2>
+                    {itinerary?.stops?.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mt-3 items-center">
+                            <span className="text-xs text-white/70">Stops:</span>
+                            {itinerary.stops.map((stop) => (
+                                <span key={stop.id || stop.name} className="px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-medium backdrop-blur-sm border border-white/20">
+                                    📍 {stop.name}
+                                </span>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                {onGenerateSuggestions && (
                     <button
-                        key={day.day}
-                        type="button"
-                        onClick={() => setActiveDayIndex(idx)}
-                        className={[
-                            'px-4 py-1.5 rounded-full text-sm font-medium transition-colors duration-150 flex-shrink-0',
-                            idx === activeDayIndex
-                                ? 'bg-primary-600 text-white shadow-sm'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
-                        ].join(' ')}
+                        onClick={onGenerateSuggestions}
+                        className="px-4 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-semibold rounded-xl border border-white/30 transition-all flex items-center gap-2 self-start md:self-auto"
                     >
-                        Day {day.day}
+                        <span>✨ Auto-Generate City Itinerary</span>
                     </button>
-                ))}
+                )}
             </div>
 
-            {/* Active day content */}
-            {activeDay && (
-                <div className="flex flex-col gap-2">
-                    {/* Daily budget badge */}
-                    <div className="flex items-center justify-between mb-1">
-                        <p className="text-sm text-gray-500">
-                            {new Date(activeDay.date + 'T00:00:00').toLocaleDateString('en-US', {
-                                weekday: 'long', month: 'long', day: 'numeric',
-                            })}
-                        </p>
-                        <DailyBudgetBadge total={activeDay.dailyTotal} label={`Day ${activeDay.day} Total`} />
-                    </div>
+            {/* ── Day-wise Layout (Tabs) ── */}
+            <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between border-b border-gray-200 pb-2">
+                    <h3 className="text-base font-bold text-gray-900">Day-by-Day Timeline</h3>
+                    <span className="text-xs font-semibold text-gray-500">Select a day to inspect activities</span>
+                </div>
 
-                    {/* Activity list with connecting arrows */}
-                    {activeDay.activities.length === 0 ? (
-                        <p className="text-sm text-gray-400 italic py-4">No activities added yet</p>
-                    ) : activeDay.activities.map((activity, aIdx) => (
-                        <div key={activity.id}>
-                            <ActivityCard activity={activity} />
-                            {/* Connecting downward arrow between activities */}
-                            {aIdx < activeDay.activities.length - 1 && (
-                                <div className="flex justify-start pl-6 py-1">
-                                    <div className="flex flex-col items-center">
-                                        <div className="w-0.5 h-4 bg-gray-300" />
-                                        <svg
-                                            className="w-3 h-3 text-gray-400 -mt-0.5"
-                                            fill="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path d="M12 16l-6-6h12l-6 6z" />
-                                        </svg>
-                                    </div>
-                                </div>
+                <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                    {days.map((day, idx) => {
+                        const isActive = idx === activeDayIndex;
+                        return (
+                            <button
+                                key={day.day}
+                                type="button"
+                                onClick={() => setActiveDayIndex(idx)}
+                                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 flex-shrink-0 flex items-center gap-2 border ${
+                                    isActive
+                                        ? 'bg-primary-600 text-white border-primary-600 shadow-card scale-[1.02]'
+                                        : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                                }`}
+                            >
+                                <span>Day {day.day}</span>
+                                {day.dailyTotal > 0 && (
+                                    <span className={`text-xs px-2 py-0.5 rounded-md ${
+                                        isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
+                                    }`}>
+                                        {formatCurrency(day.dailyTotal)}
+                                    </span>
+                                )}
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {/* ── Active Day Timeline Block ── */}
+            {activeDay && (
+                <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-card flex flex-col gap-6">
+                    {/* Day Title & Date Header */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                        <div>
+                            <h4 className="text-lg font-bold text-gray-900">
+                                {activeDay.title || `Day ${activeDay.day}`}
+                            </h4>
+                            {activeDay.date && (
+                                <p className="text-xs text-gray-500 mt-0.5">
+                                    📅 {new Date(activeDay.date + 'T00:00:00').toLocaleDateString('en-US', {
+                                        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+                                    })}
+                                </p>
                             )}
                         </div>
-                    ))}
+                        <DailyBudgetBadge total={activeDay.dailyTotal || 0} label={`Day ${activeDay.day} Total`} />
+                    </div>
+
+                    {/* Activity Blocks with Time and Cost */}
+                    <div className="flex flex-col gap-3">
+                        {(!activeDay.activities || activeDay.activities.length === 0) ? (
+                            <div className="py-8 text-center bg-gray-50/70 rounded-xl border border-dashed border-gray-200">
+                                <p className="text-sm text-gray-500 font-medium mb-1">No activities planned for Day {activeDay.day} yet.</p>
+                                <p className="text-xs text-gray-400">Use the form below or click &quot;Auto-Generate City Itinerary&quot; above to add planned spots.</p>
+                            </div>
+                        ) : (
+                            activeDay.activities.map((activity, aIdx) => (
+                                <div key={activity.id || aIdx} className="relative">
+                                    <ActivityCard activity={activity} />
+                                    {/* Vertical Timeline connecting arrow */}
+                                    {aIdx < activeDay.activities.length - 1 && (
+                                        <div className="flex justify-start pl-6 py-1">
+                                            <div className="flex flex-col items-center">
+                                                <div className="w-0.5 h-3 bg-primary-200" />
+                                                <svg className="w-3 h-3 text-primary-400 -mt-0.5" fill="currentColor" viewBox="0 0 24 24">
+                                                    <path d="M12 16l-6-6h12l-6 6z" />
+                                                </svg>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            ))
+                        )}
+                    </div>
+
+                    {/* Inline Form: Add Activity with Time & Cost */}
                     {onAddActivity && (
-                        <form className="flex flex-wrap gap-2 mt-2" onSubmit={(event) => {
-                            event.preventDefault();
-                            const form = event.currentTarget;
-                            onAddActivity(activeDay.day, {
-                                id: `activity-${Date.now()}`,
-                                name: form.elements.name.value,
-                                time: form.elements.time.value,
-                                cost: Number(form.elements.cost.value || 0),
-                            });
-                            form.reset();
-                        }}>
-                            <input name="name" required placeholder="Add an activity" className="flex-1 min-w-[170px] px-3 py-2 border border-gray-200 rounded-lg text-sm" />
-                            <input name="time" placeholder="Time" className="w-24 px-3 py-2 border border-gray-200 rounded-lg text-sm" />
-                            <input name="cost" type="number" min="0" placeholder="Cost" className="w-24 px-3 py-2 border border-gray-200 rounded-lg text-sm" />
-                            <button className="px-3 py-2 rounded-lg bg-primary-600 text-white text-sm font-semibold" type="submit">Add</button>
-                        </form>
+                        <div className="border-t border-gray-100 pt-4 mt-2">
+                            <p className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
+                                + Add New Activity to Day {activeDay.day}
+                            </p>
+                            <form
+                                className="grid grid-cols-1 sm:grid-cols-[1fr_120px_120px_auto] gap-2"
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    const form = event.currentTarget;
+                                    onAddActivity(activeDay.day, {
+                                        id: `activity-${Date.now()}`,
+                                        name: form.elements.name.value.trim(),
+                                        time: form.elements.time.value.trim() || 'All Day',
+                                        cost: Number(form.elements.cost.value || 0),
+                                    });
+                                    form.reset();
+                                }}
+                            >
+                                <input
+                                    name="name"
+                                    required
+                                    placeholder="Activity name (e.g. Visit Red Fort)"
+                                    className="px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                                />
+                                <input
+                                    name="time"
+                                    placeholder="Time (e.g. 10:00 AM)"
+                                    className="px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                                />
+                                <input
+                                    name="cost"
+                                    type="number"
+                                    min="0"
+                                    placeholder="Cost (₹)"
+                                    className="px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                                />
+                                <button
+                                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-700 hover:to-primary-600 text-white text-sm font-semibold shadow-card transition-all"
+                                    type="submit"
+                                >
+                                    + Add Block
+                                </button>
+                            </form>
+                        </div>
                     )}
                 </div>
             )}

@@ -5,7 +5,6 @@ import TripCard from '../../components/trips/TripCard';
 import Loader from '../../components/common/Loader';
 import { api } from '../../services/api';
 import { usePageTitle } from '../../hooks/usePageTitle';
-import { mockUserProfile } from '../../data/mockData';
 import { useAuth } from '../../context/AuthContext';
 
 function AvatarInitials({ firstName, lastName }) {
@@ -20,44 +19,76 @@ function AvatarInitials({ firstName, lastName }) {
 
 function ProfilePage() {
     usePageTitle('Profile');
-    const { user: authUser } = useAuth();
-    const [user, setUser] = useState(null);
+    const { user: authUser, updateProfile } = useAuth();
     const [trips, setTrips] = useState([]);
     const [isEditMode, setIsEditMode] = useState(false);
-    const [editedUser, setEditedUser] = useState(null);
+    const [editedUser, setEditedUser] = useState({});
     const [isLoading, setIsLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
 
     useEffect(() => {
         setIsLoading(true);
-        const profileEmail = authUser?.email || mockUserProfile.email;
-        const storedProfile = localStorage.getItem(`gt_profile_${profileEmail}`);
-        const profile = storedProfile ? JSON.parse(storedProfile) : { ...mockUserProfile, ...authUser };
-        Promise.all([Promise.resolve(profile), api.getTrips()])
-            .then(([userData, tripsData]) => {
-                setUser(userData);
-                setEditedUser(userData);
-                setTrips(tripsData);
+        if (authUser) {
+            setEditedUser({
+                firstName: authUser.first_name || authUser.firstName || '',
+                lastName: authUser.last_name || authUser.lastName || '',
+                email: authUser.email || '',
+                city: authUser.city || '',
+                country: authUser.country || '',
+                phoneNumber: authUser.phone_number || authUser.phone || '',
+            });
+        }
+        api.getTrips()
+            .then((tripsData) => {
+                const formatted = tripsData.map((t) => ({
+                    id: t.id,
+                    name: t.title || t.name,
+                    dateRange: `${t.start_date} – ${t.end_date}`,
+                    place: t.destination_name || t.place,
+                    status: t.status,
+                }));
+                setTrips(formatted);
             })
+            .catch(() => setTrips([]))
             .finally(() => setIsLoading(false));
     }, [authUser]);
 
-    function handleEditToggle() {
-        if (isEditMode) {
-            setUser(editedUser);
-            localStorage.setItem(`gt_profile_${editedUser.email}`, JSON.stringify(editedUser));
+    async function handleSave() {
+        setIsSaving(true);
+        try {
+            await updateProfile({
+                first_name: editedUser.firstName,
+                last_name: editedUser.lastName,
+                city: editedUser.city,
+                country: editedUser.country,
+                phone_number: editedUser.phoneNumber,
+            });
+            setIsEditMode(false);
+        } catch {
+            alert('Failed to update profile. Please try again.');
+        } finally {
+            setIsSaving(false);
         }
-        setIsEditMode(!isEditMode);
     }
 
     function handleCancel() {
-        setEditedUser(user);
+        if (authUser) {
+            setEditedUser({
+                firstName: authUser.first_name || authUser.firstName || '',
+                lastName: authUser.last_name || authUser.lastName || '',
+                email: authUser.email || '',
+                city: authUser.city || '',
+                country: authUser.country || '',
+                phoneNumber: authUser.phone_number || authUser.phone || '',
+            });
+        }
         setIsEditMode(false);
     }
 
     const set = (field) => (e) =>
         setEditedUser((prev) => ({ ...prev, [field]: e.target.value }));
 
-    const preplannedTrips = trips.filter((t) => t.status === 'upcoming');
+    const preplannedTrips = trips.filter((t) => t.status === 'upcoming' || t.status === 'planning');
     const previousTrips = trips.filter((t) => t.status === 'completed');
 
     const viewInputClass =
@@ -106,19 +137,20 @@ function ProfilePage() {
                                                     Cancel
                                                 </button>
                                                 <button
-                                                    onClick={handleEditToggle}
+                                                    onClick={handleSave}
+                                                    disabled={isSaving}
                                                     className="px-4 py-1.5 text-sm font-semibold text-white
                                                                bg-gradient-to-r from-primary-600 to-primary-500
                                                                hover:from-primary-700 hover:to-primary-600
                                                                rounded-xl shadow-card hover:shadow-floating
-                                                               transition-all duration-200 hover:-translate-y-0.5"
+                                                               transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50"
                                                 >
-                                                    Save
+                                                    {isSaving ? 'Saving…' : 'Save'}
                                                 </button>
                                             </>
                                         ) : (
                                             <button
-                                                onClick={handleEditToggle}
+                                                onClick={() => setIsEditMode(true)}
                                                 className="px-4 py-1.5 text-sm font-medium text-primary-600
                                                            bg-white border border-primary-200 rounded-xl
                                                            hover:border-primary-400 hover:bg-primary-50 transition-colors"
@@ -133,18 +165,19 @@ function ProfilePage() {
                                     {[
                                         { label: 'First Name', field: 'firstName', type: 'text' },
                                         { label: 'Last Name', field: 'lastName', type: 'text' },
-                                        { label: 'Email', field: 'email', type: 'email' },
+                                        { label: 'Email', field: 'email', type: 'email', disabled: true },
+                                        { label: 'Phone Number', field: 'phoneNumber', type: 'text' },
                                         { label: 'City', field: 'city', type: 'text' },
                                         { label: 'Country', field: 'country', type: 'text' },
-                                    ].map(({ label, field, type }) => (
+                                    ].map(({ label, field, type, disabled }) => (
                                         <div key={field}>
                                             <label className="block text-xs font-medium text-gray-500 mb-1">{label}</label>
                                             <input
                                                 type={type}
                                                 value={editedUser?.[field] || ''}
                                                 onChange={set(field)}
-                                                disabled={!isEditMode}
-                                                className={isEditMode ? editInputClass : viewInputClass}
+                                                disabled={!isEditMode || disabled}
+                                                className={isEditMode && !disabled ? editInputClass : viewInputClass}
                                             />
                                         </div>
                                     ))}

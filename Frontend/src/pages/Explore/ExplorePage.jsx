@@ -1,28 +1,39 @@
 // src/pages/Explore/ExplorePage.jsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import SearchBar from '../../components/common/SearchBar';
 import SearchResultRow from '../../components/explore/SearchResultRow';
+import Loader from '../../components/common/Loader';
 import { usePageTitle } from '../../hooks/usePageTitle';
-import { mockExploreResults } from '../../data/mockData';
+import { api } from '../../services/api';
 import CreateTripModal from '../../components/trips/CreateTripModal';
 
 function ExplorePage() {
     usePageTitle('Explore');
     const [searchQuery, setSearchQuery] = useState('');
+    const [destinations, setDestinations] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [prefillDestination, setPrefillDestination] = useState(null);
 
+    useEffect(() => {
+        setIsLoading(true);
+        api.getDestinations()
+            .then((data) => setDestinations(data))
+            .catch(() => setDestinations([]))
+            .finally(() => setIsLoading(false));
+    }, []);
+
     function handleResultClick(result) {
-        setPrefillDestination({ destinationName: result.name, country: result.country || 'India' });
+        setPrefillDestination({ destinationName: result.name, country: result.region_name || 'Global' });
         setIsModalOpen(true);
     }
 
-    // Client-side filter by search query
     const filteredResults = searchQuery.trim() === ''
-        ? mockExploreResults
-        : mockExploreResults.filter((r) =>
+        ? destinations
+        : destinations.filter((r) =>
             r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            r.details.toLowerCase().includes(searchQuery.toLowerCase())
+            (r.description && r.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
+            (r.region_name && r.region_name.toLowerCase().includes(searchQuery.toLowerCase()))
         );
 
     return (
@@ -51,16 +62,29 @@ function ExplorePage() {
                         }
                     </h2>
 
-                    {filteredResults.length === 0 ? (
-                        <div className="text-center py-16">
+                    {isLoading ? (
+                        <Loader label="Loading destinations…" />
+                    ) : filteredResults.length === 0 ? (
+                        <div className="text-center py-16 bg-white/60 rounded-2xl border border-dashed border-gray-200">
                             <span className="text-5xl mb-4 block">🔍</span>
-                            <p className="text-sm text-gray-500">No results found for &quot;{searchQuery}&quot;</p>
+                            <p className="text-sm text-gray-500">No destinations found for &quot;{searchQuery}&quot;</p>
                             <p className="text-xs text-gray-400 mt-1">Try a different search term</p>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-3">
                             {filteredResults.map((result) => (
-                                <SearchResultRow key={result.id} result={result} onClick={() => handleResultClick(result)} />
+                                <SearchResultRow
+                                    key={result.id}
+                                    result={{
+                                        id: result.id,
+                                        name: result.name,
+                                        country: result.region_name,
+                                        details: result.description || 'Stunning landscapes & culture',
+                                        rating: result.rating || 4.8,
+                                        imageUrl: result.image_url,
+                                    }}
+                                    onClick={() => handleResultClick(result)}
+                                />
                             ))}
                         </div>
                     )}

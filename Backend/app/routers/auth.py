@@ -71,45 +71,22 @@ async def _save_uploaded_photo(file: UploadFile) -> str:
     "/signup",
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Register a new user (with optional profile photo file upload)",
+    summary="Register a new user",
 )
 async def signup(
-    first_name: str = Form(..., min_length=1, max_length=100),
-    last_name: str = Form(..., min_length=1, max_length=100),
-    email: EmailStr = Form(...),
-    phone_number: str = Form(..., min_length=7, max_length=20),
-    city: str = Form(..., min_length=1, max_length=100),
-    country: str = Form(..., min_length=1, max_length=100),
-    password: str = Form(..., min_length=8, max_length=128),
-    additional_info: str | None = Form(default=None),
-    photo: UploadFile | None = File(default=None),
+    payload: UserCreate,
     db: AsyncSession = Depends(get_db),
 ) -> UserResponse:
-    existing = await get_user_by_email(db, email)
+    existing = await get_user_by_email(db, payload.email)
     if existing:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An account with this email already exists.",
         )
 
-    photo_url = None
-    if photo and photo.filename:
-        photo_url = await _save_uploaded_photo(photo)
-
-    payload = UserCreate(
-        first_name=first_name,
-        last_name=last_name,
-        email=email,
-        phone_number=phone_number,
-        city=city,
-        country=country,
-        password=password,
-        photo_url=photo_url,
-        additional_info=additional_info,
-    )
-
     user = await create_user(db, payload)
     return UserResponse.model_validate(user)
+
 
 
 # ─── POST /auth/login ─────────────────────────────────────────────────────────

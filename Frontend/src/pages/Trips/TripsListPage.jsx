@@ -7,8 +7,8 @@ import SearchBar from '../../components/common/SearchBar';
 import TripListItem from '../../components/trips/TripListItem';
 import Loader from '../../components/common/Loader';
 import { api } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
-// Mock trips — fallback until backend /trips endpoint is live
 const mockTrips = [
     { id: '1', name: 'Tokyo & Kyoto Escape', startDate: '2026-03-10', endDate: '2026-03-22', dateRange: 'Mar 10 – Mar 22, 2026' },
     { id: '2', name: 'European Grand Tour', startDate: '2026-12-01', endDate: '2026-12-20', dateRange: 'Dec 1 – Dec 20, 2026' },
@@ -16,29 +16,48 @@ const mockTrips = [
     { id: '4', name: 'Bali Adventure', startDate: '2026-09-15', endDate: '2026-09-25', dateRange: 'Sep 15 – Sep 25, 2026' },
 ];
 
-// Determine trip status based on today's date vs trip dates
 function getTripStatus(trip, today = new Date()) {
-    const start = new Date(trip.startDate + 'T00:00:00');
-    const end = new Date(trip.endDate + 'T00:00:00');
+    const startDateStr = trip.startDate || trip.start_date;
+    const endDateStr = trip.endDate || trip.end_date;
+    if (!startDateStr || !endDateStr) return 'upcoming';
+
+    const start = new Date(startDateStr + 'T00:00:00');
+    const end = new Date(endDateStr + 'T00:00:00');
     const todayNorm = new Date(today);
     todayNorm.setHours(0, 0, 0, 0);
-    
+
     if (todayNorm < start) return 'upcoming';
     if (todayNorm > end) return 'completed';
     return 'ongoing';
 }
 
 function TripsListPage() {
+    const { isAuthenticated } = useAuth();
     const [trips, setTrips] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         setIsLoading(true);
-        api.getTrips()
-            .then((data) => setTrips(data))
-            .catch(() => setTrips(mockTrips)) // fallback until backend is live
-            .finally(() => setIsLoading(false));
-    }, []);
+        if (isAuthenticated) {
+            api.getTrips()
+                .then((data) => {
+                    const formatted = data.map((t) => ({
+                        id: t.id,
+                        name: t.name,
+                        startDate: t.start_date,
+                        endDate: t.end_date,
+                        dateRange: `${t.start_date} – ${t.end_date}`,
+                        place: t.place,
+                    }));
+                    setTrips(formatted);
+                })
+                .catch(() => setTrips(mockTrips))
+                .finally(() => setIsLoading(false));
+        } else {
+            setTrips(mockTrips);
+            setIsLoading(false);
+        }
+    }, [isAuthenticated]);
 
     // Enrich trips with status
     const enrichedTrips = trips.map((trip) => ({
@@ -56,7 +75,7 @@ function TripsListPage() {
             <section>
                 <h2 className="text-base font-semibold text-gray-800 mb-3">{title}</h2>
                 {trips.length === 0 ? (
-                    <p className="text-sm text-gray-400 italic py-4">No trips yet.</p>
+                    <p className="text-sm text-gray-400 italic py-4">No trips in this section.</p>
                 ) : (
                     <div className="flex flex-col gap-3">
                         {trips.map((trip) => (

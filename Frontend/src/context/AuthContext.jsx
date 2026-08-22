@@ -1,8 +1,6 @@
 // src/context/AuthContext.jsx
-// Lightweight auth state backed by localStorage — mock persistence until backend ships session/token system
-// Pattern: build the real plumbing now (React Context + login/logout methods), swap localStorage for real API later
-
 import { createContext, useContext, useState, useEffect } from 'react';
+import { api, clearTokens } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -10,35 +8,46 @@ export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
 
-    // On mount, restore auth state from localStorage
     useEffect(() => {
-        const stored = localStorage.getItem('gt_auth_user');
-        if (stored) {
-            try {
-                setUser(JSON.parse(stored));
-            } catch {
-                // Invalid JSON in storage — clear it
-                localStorage.removeItem('gt_auth_user');
-            }
+        const token = localStorage.getItem('access_token');
+        if (token) {
+            api.getMe()
+                .then((profile) => setUser(profile))
+                .catch(() => {
+                    clearTokens();
+                    setUser(null);
+                })
+                .finally(() => setIsLoading(false));
+        } else {
+            setIsLoading(false);
         }
-        setIsLoading(false);
     }, []);
 
-    function login(userData) {
-        localStorage.setItem('gt_auth_user', JSON.stringify(userData));
-        setUser(userData);
-    }
+    const login = async (credentials) => {
+        // credentials: { email, password } or { username, password }
+        await api.login(credentials);
+        const profile = await api.getMe();
+        setUser(profile);
+        return profile;
+    };
 
-    function logout() {
-        localStorage.removeItem('gt_auth_user');
+    const signup = async (formData) => {
+        await api.signup(formData);
+        // Automatically login with registered email & password
+        return login({ email: formData.email, password: formData.password });
+    };
+
+    const logout = () => {
+        clearTokens();
         setUser(null);
-    }
+    };
 
     const value = {
         user,
         isAuthenticated: !!user,
         isLoading,
         login,
+        signup,
         logout,
     };
 
@@ -46,9 +55,9 @@ export function AuthProvider({ children }) {
 }
 
 export function useAuth() {
-    const ctx = useContext(AuthContext);
-    if (!ctx) {
-        throw new Error('useAuth must be used inside AuthProvider');
+    const context = useContext(AuthContext);
+    if (!context) {
+        throw new Error('useAuth must be used within an AuthProvider');
     }
-    return ctx;
+    return context;
 }

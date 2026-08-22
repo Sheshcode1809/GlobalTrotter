@@ -1,9 +1,8 @@
 // src/pages/Login/LoginPage.jsx
-// Matches wireframe Screen 1: photo circle → Username → Password → Login button
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isRequired, isMinLength } from '../../utils/validators';
-import { api, localAvatarLookup } from '../../services/api';
+import { localAvatarLookup } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PersonPlaceholderIcon from '../../components/common/PersonPlaceholderIcon';
 
@@ -17,10 +16,9 @@ function LoginPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [touched, setTouched] = useState({});
 
-    // Dynamic photo lookup based on username
+    // Dynamic photo lookup based on username/email
     const [loginPhotoUrl, setLoginPhotoUrl] = useState(null);
 
-    // Debounced avatar lookup as user types username
     useEffect(() => {
         if (!username.trim()) {
             setLoginPhotoUrl(null);
@@ -30,18 +28,18 @@ function LoginPage() {
         const timeoutId = setTimeout(() => {
             const stored = localAvatarLookup(username);
             setLoginPhotoUrl(stored);
-        }, 400); // debounce so it's not checking on every keystroke
+        }, 400);
 
         return () => clearTimeout(timeoutId);
     }, [username]);
 
     function validate(u = username, p = password) {
         const e = {};
-        if (!isRequired(u)) e.username = 'Username is required.';
+        if (!isRequired(u)) e.username = 'Email address is required.';
         if (!isRequired(p)) {
             e.password = 'Password is required.';
-        } else if (!isMinLength(p, 6)) {
-            e.password = 'Password must be at least 6 characters.';
+        } else if (!isMinLength(p, 8)) {
+            e.password = 'Password must be at least 8 characters.';
         }
         return e;
     }
@@ -51,25 +49,21 @@ function LoginPage() {
         setErrors(validate());
     };
 
-    const isFormValid = Object.keys(validate()).length === 0;
-
     async function handleLogin(e) {
         e.preventDefault();
         setTouched({ username: true, password: true });
         const errs = validate();
-        if (Object.keys(errs).length > 0) { setErrors(errs); return; }
+        if (Object.keys(errs).length > 0) {
+            setErrors(errs);
+            return;
+        }
         setApiError('');
         setIsLoading(true);
         try {
-            const userData = await api.login({ username, password });
-            login(userData);
+            await login({ email: username, password });
             navigate('/dashboard');
-        } catch {
-            // Backend not live yet — fall back to mock login so the app remains demoable
-            // TODO: remove this fallback once backend auth is live
-            console.log('Login (mock):', username, password);
-            login({ username, email: username, name: username });
-            navigate('/dashboard');
+        } catch (err) {
+            setApiError(err.message || 'Failed to log in. Please check your credentials.');
         } finally {
             setIsLoading(false);
         }
@@ -83,8 +77,7 @@ function LoginPage() {
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
             <div className="w-full max-w-sm bg-white rounded-2xl shadow-lg p-8">
-
-                {/* Photo circle — shows user's photo if found, placeholder otherwise */}
+                {/* Photo circle */}
                 <div className="flex justify-center mb-6">
                     <div className="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
                         {loginPhotoUrl ? (
@@ -92,11 +85,7 @@ function LoginPage() {
                                 src={loginPhotoUrl}
                                 alt="Profile"
                                 className="w-full h-full object-cover"
-                                onError={(e) => {
-                                    // Fallback to placeholder if image fails to load
-                                    e.target.style.display = 'none';
-                                    setLoginPhotoUrl(null);
-                                }}
+                                onError={() => setLoginPhotoUrl(null)}
                             />
                         ) : (
                             <PersonPlaceholderIcon />
@@ -105,11 +94,11 @@ function LoginPage() {
                 </div>
 
                 <form onSubmit={handleLogin} noValidate className="flex flex-col gap-4">
-                    {/* Username */}
+                    {/* Email */}
                     <div>
                         <input
-                            type="text"
-                            placeholder="Username"
+                            type="email"
+                            placeholder="Email address *"
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
                             onBlur={handleBlur('username')}
@@ -125,7 +114,7 @@ function LoginPage() {
                     <div>
                         <input
                             type="password"
-                            placeholder="Password"
+                            placeholder="Password *"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             onBlur={handleBlur('password')}
@@ -137,7 +126,7 @@ function LoginPage() {
                         )}
                     </div>
 
-                    {/* Forgot Password link — right-aligned, between Password and Login Button */}
+                    {/* Forgot Password link */}
                     <div className="flex justify-end -mt-2 mb-1">
                         <Link
                             to="/forgot-password"
@@ -160,7 +149,6 @@ function LoginPage() {
                     </button>
                 </form>
 
-                {/* Sign up link — necessary UX not explicitly in wireframe */}
                 <p className="text-center text-sm text-gray-500 mt-5">
                     Don&apos;t have an account?{' '}
                     <Link to="/signup" className="text-primary-600 font-semibold hover:underline">

@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    RESET_PASSWORD_TOKEN_EXPIRE_MINUTES: int = 15
+
+    # ── Uploads ───────────────────────────────────────────────────────────────
+    UPLOAD_DIR: str = "uploads"
+    MAX_UPLOAD_SIZE_BYTES: int = 5 * 1024 * 1024  # 5 MB
 
     # ── App ───────────────────────────────────────────────────────────────────
     APP_NAME: str = "Auth Backend"

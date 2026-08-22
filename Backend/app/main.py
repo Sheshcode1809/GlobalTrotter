@@ -1,7 +1,9 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.database import engine, Base
@@ -11,7 +13,11 @@ from app.routers.auth import router as auth_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup and shutdown lifecycle (fastapi-python skill: prefer lifespan)."""
-    # Startup — create tables if they don't exist (Alembic handles migrations in prod)
+    # Ensure upload directory exists
+    photos_dir = os.path.join(settings.UPLOAD_DIR, "photos")
+    os.makedirs(photos_dir, exist_ok=True)
+
+    # Startup — create tables if they don't exist
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield
@@ -27,6 +33,10 @@ app = FastAPI(
     redoc_url="/redoc",
     lifespan=lifespan,
 )
+
+# ─── Static files ─────────────────────────────────────────────────────────────
+os.makedirs(os.path.join(settings.UPLOAD_DIR, "photos"), exist_ok=True)
+app.mount("/static/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="static_uploads")
 
 # ─── CORS middleware ──────────────────────────────────────────────────────────
 app.add_middleware(

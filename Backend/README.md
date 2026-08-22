@@ -59,6 +59,9 @@ This will:
 | `POST` | `/auth/signup` | — | Register new user |
 | `POST` | `/auth/login` | — | Login → access + refresh token |
 | `POST` | `/auth/refresh` | — | Refresh access token |
+| `POST` | `/auth/forgot-password` | — | Request password reset token |
+| `POST` | `/auth/reset-password` | — | Reset password using reset token |
+| `POST` | `/auth/me/photo` | Bearer token | Upload / update profile picture |
 | `GET` | `/auth/me` | Bearer token | Get current user profile |
 | `GET` | `/health` | — | Health check |
 
@@ -66,20 +69,20 @@ This will:
 
 ## Request Examples
 
-### Signup
-```json
+### Signup (with optional profile photo file)
+```http
 POST /auth/signup
-{
-  "first_name": "Jane",
-  "last_name": "Doe",
-  "email": "jane@example.com",
-  "phone_number": "+1234567890",
-  "city": "New York",
-  "country": "US",
-  "password": "StrongPass123!",
-  "photo_url": null,
-  "additional_info": null
-}
+Content-Type: multipart/form-data
+
+first_name: Jane
+last_name: Doe
+email: jane@example.com
+phone_number: +1234567890
+city: New York
+country: US
+password: StrongPass123!
+additional_info: Optional extra info
+photo: [optional file upload: JPEG, PNG, or WebP (max 5MB)]
 ```
 
 ### Login
@@ -99,15 +102,58 @@ Response:
 }
 ```
 
-### Refresh
+### Forgot Password
 ```json
-POST /auth/refresh
+POST /auth/forgot-password
 {
-  "refresh_token": "eyJ..."
+  "email": "jane@example.com"
+}
+```
+Response:
+```json
+{
+  "message": "If an account with this email exists, a password reset token has been generated.",
+  "reset_token": "eyJ..."
 }
 ```
 
-### Get profile
+### Reset Password
+```json
+POST /auth/reset-password
+{
+  "token": "eyJ...",
+  "new_password": "NewStrongPassword123!"
+}
+```
+Response:
+```json
+{
+  "message": "Password updated successfully."
+}
+```
+
+### Upload Profile Photo
+```http
+POST /auth/me/photo
+Authorization: Bearer <access_token>
+Content-Type: multipart/form-data
+
+file: [select image file: JPEG, PNG, or WebP (max 5MB)]
+```
+Response:
+```json
+{
+  "id": "...",
+  "email": "jane@example.com",
+  "photo_url": "/static/uploads/photos/a1b2c3d4.jpg",
+  ...
+}
+```
+
+### Accessing Uploaded Photo
+Static images are served directly at `http://localhost:8000/static/uploads/photos/<filename>`.
+
+### Get Profile
 ```
 GET /auth/me
 Authorization: Bearer <access_token>

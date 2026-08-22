@@ -30,6 +30,32 @@ class UserLogin(BaseModel):
     password: str = Field(..., min_length=1)
 
 
+class ForgotPasswordRequest(BaseModel):
+    """Forgot password request body."""
+
+    email: EmailStr
+
+
+class ForgotPasswordResponse(BaseModel):
+    """Forgot password response — includes reset_token for demonstration/testing."""
+
+    message: str
+    reset_token: str | None = None
+
+
+class ResetPasswordRequest(BaseModel):
+    """Reset password request body."""
+
+    token: str
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+class MessageResponse(BaseModel):
+    """Generic status message response."""
+
+    message: str
+
+
 # ─── Response Schemas ─────────────────────────────────────────────────────────
 
 class UserResponse(BaseModel):

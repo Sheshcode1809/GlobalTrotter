@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "skills": {
+    "api-development": {
+      "source": "Mindrally/skills",
+      "sourceType": "github",
+      "skillPath": "api-development/SKILL.md",
+      "computedHash": "41cf0535c13f72e2738ca47c5195ad06fbc229b633269fca1d1b042cc6c6736c"
+    },
+    "backend-development": {
+      "source": "Mindrally/skills",
+      "sourceType": "github",
+      "skillPath": "backend-development/SKILL.md",
+      "computedHash": "85297aa143420b3507000cc789790d08dbaea756c64f80f797d92bcde04baae4"
+    },
+    "fastapi-python": {
+      "source": "Mindrally/skills",
+      "sourceType": "github",
+      "skillPath": "fastapi-python/SKILL.md",
+      "computedHash": "1d7346210a6690d2faeb089f074c0dc20a7056c2c83ac1062a11c1b73158be72"
+    },
+    "jwt-security": {
+      "source": "Mindrally/skills",
+      "sourceType": "github",
+      "skillPath": "jwt-security/SKILL.md",
+      "computedHash": "07d22bb08ad8ac8ffcb90885bb04c04ec7e6f5498eb63580ca6072a4c1694c80"
+    },
+    "python-uv": {
+      "source": "Mindrally/skills",
+      "sourceType": "github",
+      "skillPath": "python-uv/SKILL.md",
+      "computedHash": "753766e163676337f22528d7b3c5b64a767d0753972b4ab06c9578cd38db6f0b"
+    }
+  }
+}

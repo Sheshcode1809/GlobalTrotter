@@ -65,3 +65,23 @@ async def authenticate_user(
     if not verify_password(password, user.hashed_password):
         return None
     return user
+
+
+async def update_user_password(
+    db: AsyncSession, user: User, new_password: str
+) -> None:
+    """Update user's password with new hash."""
+    user.hashed_password = hash_password(new_password)
+    db.add(user)
+    await db.flush()
+
+
+async def update_user_photo(
+    db: AsyncSession, user: User, photo_url: str
+) -> User:
+    """Update user's profile photo URL."""
+    user.photo_url = photo_url
+    db.add(user)
+    await db.flush()
+    await db.refresh(user)
+    return user

@@ -5,6 +5,8 @@ from app.services.auth import (
     get_user_by_id,
     create_user,
     authenticate_user,
+    update_user_password,
+    update_user_photo,
 )
 
 __all__ = [
@@ -14,4 +16,6 @@ __all__ = [
     "get_user_by_id",
     "create_user",
     "authenticate_user",
+    "update_user_password",
+    "update_user_photo",
 ]

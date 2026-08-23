@@ -34,31 +34,34 @@ function ItineraryTimelineView({
         <div className="flex flex-col gap-6">
 
             {/* ── City Header Card ── */}
-            <div className="bg-gradient-to-r from-primary-900 via-primary-800 to-indigo-900 rounded-2xl p-6 text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <div className="flex items-center gap-2 text-xs font-semibold text-primary-200 uppercase tracking-widest mb-1">
+            <div className="bg-gradient-to-br from-primary-700 via-indigo-700 to-blue-800 border border-white/20 rounded-2xl p-6 text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-5 relative overflow-hidden">
+                {/* Decorative subtle background glow */}
+                <div className="absolute -top-12 -right-12 w-48 h-48 bg-white/10 blur-2xl rounded-full pointer-events-none" />
+
+                <div className="relative z-10 flex-1">
+                    <div className="flex items-center gap-2 text-xs font-bold text-primary-200 uppercase tracking-widest mb-1.5">
                         <span>🏙️ Destination City</span>
                         <span>•</span>
                         <span>{days.length} Days Itinerary</span>
                     </div>
-                    <h2 className="text-2xl font-bold">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                         {trip?.destination_name || 'Destination'}, {trip?.country || 'Global'}
                     </h2>
 
                     {/* City Stops with Add/Remove */}
-                    <div className="flex flex-wrap gap-2 mt-3 items-center">
-                        <span className="text-xs text-white/70">City Stops:</span>
+                    <div className="flex flex-wrap gap-2 mt-3.5 items-center">
+                        <span className="text-xs font-semibold text-white/80">City Stops:</span>
                         {(itinerary?.stops || []).map((stop) => (
                             <span
                                 key={stop.id || stop.name}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-white text-xs font-medium backdrop-blur-sm border border-white/20"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-semibold backdrop-blur-md border border-white/30 shadow-sm transition-all"
                             >
                                 📍 {stop.name}
                                 {onDeleteStop && (
                                     <button
                                         type="button"
                                         onClick={() => onDeleteStop(stop.id)}
-                                        className="hover:text-red-300 ml-0.5 text-xs font-bold"
+                                        className="hover:text-red-200 ml-0.5 text-xs font-bold text-white/80 hover:text-white"
                                         title="Remove Stop"
                                     >
                                         ×
@@ -70,17 +73,17 @@ function ItineraryTimelineView({
 
                     {/* Add Stop Form */}
                     {onAddStop && (
-                        <form onSubmit={handleStopSubmit} className="flex gap-2 mt-3 max-w-sm">
+                        <form onSubmit={handleStopSubmit} className="flex gap-2 mt-3.5 max-w-sm">
                             <input
                                 type="text"
                                 value={newStopInput}
                                 onChange={(e) => setNewStopInput(e.target.value)}
                                 placeholder="Add city stop (e.g. Agra)"
-                                className="px-3 py-1.5 bg-white/15 border border-white/25 rounded-xl text-xs text-white placeholder-white/60 focus:outline-none focus:ring-1 focus:ring-white flex-1"
+                                className="px-3.5 py-2 bg-white text-gray-900 placeholder-gray-400 border border-white/80 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-400 shadow-sm flex-1"
                             />
                             <button
                                 type="submit"
-                                className="px-3 py-1.5 bg-white/25 hover:bg-white/35 rounded-xl text-xs font-semibold text-white transition-colors"
+                                className="px-4 py-2 bg-white hover:bg-primary-50 text-primary-800 font-bold text-xs rounded-xl shadow-sm transition-all active:scale-95"
                             >
                                 + Add Stop
                             </button>
@@ -90,10 +93,12 @@ function ItineraryTimelineView({
 
                 {onGenerateSuggestions && (
                     <button
+                        type="button"
                         onClick={onGenerateSuggestions}
-                        className="px-4 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-semibold rounded-xl border border-white/30 transition-all flex items-center gap-2 self-start md:self-auto shadow-sm"
+                        className="relative z-10 px-4.5 py-2.5 bg-white hover:bg-amber-50 text-indigo-950 font-extrabold text-xs rounded-xl border border-white/90 shadow-md hover:shadow-lg transition-all flex items-center gap-2 self-start md:self-center active:scale-95 cursor-pointer"
                     >
-                        <span>✨ Auto-Generate Suggestions</span>
+                        <span className="text-amber-500 text-sm">✨</span>
+                        <span>Auto-Generate Suggestions</span>
                     </button>
                 )}
             </div>

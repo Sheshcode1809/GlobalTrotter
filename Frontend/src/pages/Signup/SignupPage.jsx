@@ -27,7 +27,7 @@ function fileToBase64(file) {
 function SignupPage() {
     usePageTitle('Sign Up');
     const navigate = useNavigate();
-    const { login } = useAuth();
+    const { signup } = useAuth();
     const fileInputRef = useRef(null);
     const [formData, setFormData] = useState(emptyForm);
     const [errors, setErrors] = useState({});
@@ -132,12 +132,10 @@ function SignupPage() {
                 localAvatarStore(formData.email, base64);
             }
 
-            const userData = await api.signup(formData);
-            login(userData || { email: formData.email, name: `${formData.firstName} ${formData.lastName}` });
+            await signup(formData);
             navigate('/dashboard');
-        } catch {
-            login({ email: formData.email, name: `${formData.firstName} ${formData.lastName}` });
-            navigate('/dashboard');
+        } catch (err) {
+            setApiError(err.message || 'Registration failed. Please try again.');
         } finally {
             setIsLoading(false);
         }

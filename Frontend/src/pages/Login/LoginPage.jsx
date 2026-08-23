@@ -1,15 +1,17 @@
-// src/pages/Login/LoginPage.jsx
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { isRequired, isMinLength } from '../../utils/validators';
 import { localAvatarLookup } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PersonPlaceholderIcon from '../../components/common/PersonPlaceholderIcon';
 import { usePageTitle } from '../../hooks/usePageTitle';
+import { useToast } from '../../components/common/Toast';
 
 function LoginPage() {
     usePageTitle('Login');
     const navigate = useNavigate();
+    const location = useLocation();
+    const { showToast } = useToast();
     const { login } = useAuth();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
@@ -18,6 +20,14 @@ function LoginPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [touched, setTouched] = useState({});
     const [loginPhotoUrl, setLoginPhotoUrl] = useState(null);
+
+    // Flash message from redirect (e.g. "First login to your account")
+    useEffect(() => {
+        if (location.state?.message) {
+            showToast(location.state.message);
+            window.history.replaceState({}, document.title);
+        }
+    }, [location.state, showToast]);
 
     useEffect(() => {
         if (!username.trim()) { setLoginPhotoUrl(null); return; }

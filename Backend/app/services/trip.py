@@ -114,6 +114,16 @@ async def get_trip_by_id(
     return result.scalar_one_or_none()
 
 
+async def get_public_trip_by_id(
+    db: AsyncSession, trip_id: uuid.UUID
+) -> Optional[Trip]:
+    """Get a specific trip by ID for public access."""
+    result = await db.execute(
+        select(Trip).where(Trip.id == trip_id)
+    )
+    return result.scalar_one_or_none()
+
+
 async def update_trip(
     db: AsyncSession, trip: Trip, payload: TripUpdate
 ) -> Trip:

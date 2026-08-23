@@ -1,15 +1,21 @@
 import { useState, useEffect } from 'react';
-import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { localAvatarLookup } from '../../services/api';
 import PersonPlaceholderIcon from './PersonPlaceholderIcon';
 
 function Navbar() {
+    const location = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const { isAuthenticated, user, logout } = useAuth();
     const navigate = useNavigate();
+
+    // Hide Navbar on public shared pages
+    if (location.pathname.startsWith('/shared')) {
+        return null;
+    }
 
     // Scroll-aware blur/shadow
     useEffect(() => {

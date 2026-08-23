@@ -1,6 +1,6 @@
 // src/pages/Community/CommunityPage.jsx
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -37,7 +37,8 @@ const seedPosts = [
 
 function CommunityPage() {
     usePageTitle('Community');
-    const { user } = useAuth();
+    const navigate = useNavigate();
+    const { user, isAuthenticated } = useAuth();
     const { showToast } = useToast();
     const [posts, setPosts] = useState([]);
     const [trips, setTrips] = useState([]);
@@ -122,11 +123,41 @@ function CommunityPage() {
     }
 
     async function copyTrip(trip) {
-        const { id, is_public, ...payload } = trip;
-        const copiedTrip = await api.createTrip({ ...payload, title: `${trip.title} (Copy)` });
-        await api.updateItinerary(copiedTrip.id, await api.getTripBudget(trip.id));
+        if (!isAuthenticated) {
+            navigate('/login', { state: { message: 'First login to your account' } });
+            return;
+        }
+
         setCopiedId(trip.id);
-        showToast('📋 Trip copied to your trips!');
+        let clonedTripId = null;
+
+        try {
+            const cloned = await api.cloneTrip(trip.id);
+            if (cloned && cloned.id) {
+                clonedTripId = cloned.id;
+            }
+        } catch (err) {
+            console.warn('Backend clone failed, using fallback createTrip:', err);
+        }
+
+        if (!clonedTripId) {
+            try {
+                const { id: _, is_public: __, ...payload } = trip;
+                const copiedTrip = await api.createTrip({ ...payload, title: `${trip.title} (Copy)` });
+                if (copiedTrip && copiedTrip.id) {
+                    clonedTripId = copiedTrip.id;
+                    const itin = await api.getTripBudget(trip.id).catch(() => null);
+                    if (itin) {
+                        await api.updateItinerary(clonedTripId, itin).catch(() => {});
+                    }
+                }
+            } catch (err) {}
+        }
+
+        showToast('📋 Trip copied to your account!');
+        if (clonedTripId) {
+            navigate(`/trips/${clonedTripId}`);
+        }
     }
 
     async function shareTrip(trip) {

@@ -157,7 +157,11 @@ export const api = {
         });
     },
 
-    getTripById: (id) => request(`/trips/${id}`),
+    getTripById: (id) => request(`/trips/${id}`).catch(() => request(`/trips/public/${id}`)),
+
+    getPublicTripById: (id) => request(`/trips/public/${id}`),
+
+    cloneTrip: (id) => request(`/trips/${id}/clone`, { method: 'POST' }),
 
     updateTrip: (id, updates) =>
         request(`/trips/${id}`, {
@@ -171,7 +175,7 @@ export const api = {
         }),
 
     getTripBudget: (id) =>
-        request(`/trips/${id}/itineraries`).catch(() => ({ days: [], stops: [] })),
+        request(`/trips/${id}/itineraries`).catch(() => request(`/trips/public/${id}/itineraries`)).catch(() => ({ days: [], stops: [] })),
 
     updateItinerary: (id, itineraryData) =>
         request(`/trips/${id}/itineraries`, {

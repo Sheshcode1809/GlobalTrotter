@@ -2,7 +2,8 @@
 // Full-width result row for the Explore page.
 // Shows destination name, description, and a type badge.
 
-// Destination emoji map for Indian/popular destinations
+import { getEstimatedBudget } from '../../utils/estimatedBudget';
+
 const destinationEmoji = {
     'goa': '🏖️',
     'manali': '🏔️',
@@ -24,12 +25,13 @@ function getEmoji(name) {
 
 function SearchResultRow({ result, onClick }) {
     const { name, details } = result;
+    const budgetInfo = getEstimatedBudget(result);
 
     return (
         <button type="button" onClick={onClick} className="w-full bg-white border border-gray-100 rounded-2xl px-5 py-4
                         shadow-card hover:shadow-card-hover hover:-translate-y-0.5
-                        transition-all duration-200 cursor-pointer group">
-            <div className="flex items-start gap-4">
+                        transition-all duration-200 cursor-pointer group text-left">
+            <div className="flex items-center gap-4">
                 {/* Emoji icon */}
                 <div className="flex-shrink-0 w-11 h-11 rounded-2xl bg-primary-50
                                 flex items-center justify-center text-2xl shadow-sm">
@@ -38,11 +40,16 @@ function SearchResultRow({ result, onClick }) {
 
                 {/* Content */}
                 <div className="flex-1 min-w-0">
-                    <h3 className="text-base font-semibold text-gray-900
-                                   group-hover:text-primary-600 transition-colors">
-                        {name}
-                    </h3>
-                    <p className="text-sm text-gray-500 mt-0.5 line-clamp-2">{details}</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-base font-semibold text-gray-900
+                                       group-hover:text-primary-600 transition-colors">
+                            {name}
+                        </h3>
+                        <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                            💰 Est. {budgetInfo.formattedAmount}
+                        </span>
+                    </div>
+                    <p className="text-sm text-gray-500 mt-0.5 line-clamp-1">{details}</p>
                 </div>
 
                 {/* Arrow indicator */}

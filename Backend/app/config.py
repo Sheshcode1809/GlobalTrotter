@@ -20,8 +20,12 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def validate_db_url(cls, v: str | None) -> str:
-        if not v or "postgresql" in v or "@db" in v:
+        if not v:
             return "sqlite+aiosqlite:///./app.db"
+        if v.startswith("postgres://"):
+            return v.replace("postgres://", "postgresql+asyncpg://", 1)
+        if v.startswith("postgresql://") and not v.startswith("postgresql+asyncpg://"):
+            return v.replace("postgresql://", "postgresql+asyncpg://", 1)
         return v
 
     # ── JWT ───────────────────────────────────────────────────────────────────
@@ -47,6 +51,7 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
         "http://localhost:5174",
         "http://127.0.0.1:5174",
+        "*",
     ]
 
 

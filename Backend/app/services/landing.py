@@ -63,6 +63,7 @@ async def create_destination(db: AsyncSession, payload: DestinationCreate) -> De
         image_url=payload.image_url,
         description=payload.description,
         rating=payload.rating,
+        estimated_budget=payload.estimated_budget,
         is_top_selection=payload.is_top_selection,
     )
     db.add(destination)

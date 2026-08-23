@@ -3,11 +3,13 @@ import { useState, useEffect } from 'react';
 import SearchBar from '../../components/common/SearchBar';
 import TripCard from '../../components/trips/TripCard';
 import CreateTripModal from '../../components/trips/CreateTripModal';
+import DestinationModal from '../../components/common/DestinationModal';
 import ImageWithFallback from '../../components/common/ImageWithFallback';
 import { api } from '../../services/api';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { useToast } from '../../components/common/Toast';
 import { mockRegions } from '../../data/mockData';
+import { getEstimatedBudget } from '../../utils/estimatedBudget';
 
 // ── Skeleton loaders ──────────────────────────────────────────────────────────
 function RegionSkeleton() {
@@ -25,6 +27,7 @@ function TripCardSkeleton() {
 // ── Regional photo card ───────────────────────────────────────────────────────
 function RegionCard({ region, onClick }) {
     const imgSrc = region.image_url || `https://picsum.photos/seed/${region.id || region.name}/400/400`;
+    const budgetInfo = getEstimatedBudget(region);
     return (
         <button
             className="group flex-shrink-0 w-36 h-36 rounded-2xl overflow-hidden
@@ -40,11 +43,19 @@ function RegionCard({ region, onClick }) {
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
             {/* gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+            
+            {/* Top budget badge */}
+            <div className="absolute top-2 right-2">
+                <span className="bg-black/40 backdrop-blur-md border border-white/30 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
+                    {budgetInfo.formattedAmount}
+                </span>
+            </div>
+
             {/* city label */}
             <div className="absolute bottom-2.5 left-3 right-2">
                 <p className="text-white font-semibold text-sm leading-tight truncate">{region.name}</p>
-                <p className="text-white/70 text-xs truncate">{region.region_name || region.country || 'Destination'}</p>
+                <p className="text-white/75 text-xs truncate">{region.region_name || region.country || 'Destination'}</p>
             </div>
         </button>
     );
@@ -58,6 +69,7 @@ function DashboardPage() {
     const [destinations, setDestinations] = useState(mockRegions);
     const [isLoading, setIsLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [selectedDestination, setSelectedDestination] = useState(null);
     const [prefillDestination, setPrefillDestination] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [sortBy, setSortBy] = useState('date');
@@ -88,7 +100,11 @@ function DashboardPage() {
     }
 
     function handleRegionClick(region) {
-        setPrefillDestination({ destinationName: region.name, country: region.region_name || region.country || 'Global' });
+        setSelectedDestination(region);
+    }
+
+    function handlePlanFromDestination(planData) {
+        setPrefillDestination(planData);
         setIsModalOpen(true);
     }
 
@@ -266,6 +282,14 @@ function DashboardPage() {
                 <span className="text-lg leading-none">+</span>
                 <span>Plan a trip</span>
             </button>
+
+            {/* ── Destination Details Modal ── */}
+            <DestinationModal
+                isOpen={Boolean(selectedDestination)}
+                onClose={() => setSelectedDestination(null)}
+                destination={selectedDestination}
+                onPlanTrip={handlePlanFromDestination}
+            />
 
             {/* ── Create Trip Modal ── */}
             <CreateTripModal

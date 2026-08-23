@@ -23,6 +23,7 @@ class Destination(Base):
     image_url: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     rating: Mapped[float] = mapped_column(Float, default=5.0, nullable=False)
+    estimated_budget: Mapped[float] = mapped_column(Float, default=30000.0, nullable=False)
     is_top_selection: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

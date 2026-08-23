@@ -6,6 +6,8 @@ import Loader from '../../components/common/Loader';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { api } from '../../services/api';
 import CreateTripModal from '../../components/trips/CreateTripModal';
+import DestinationModal from '../../components/common/DestinationModal';
+import { mockExploreResults } from '../../data/mockData';
 
 function ExplorePage() {
     usePageTitle('Explore');
@@ -13,18 +15,23 @@ function ExplorePage() {
     const [destinations, setDestinations] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [selectedDestination, setSelectedDestination] = useState(null);
     const [prefillDestination, setPrefillDestination] = useState(null);
 
     useEffect(() => {
         setIsLoading(true);
         api.getDestinations()
-            .then((data) => setDestinations(data))
-            .catch(() => setDestinations([]))
+            .then((data) => setDestinations(data && data.length > 0 ? data : mockExploreResults))
+            .catch(() => setDestinations(mockExploreResults))
             .finally(() => setIsLoading(false));
     }, []);
 
     function handleResultClick(result) {
-        setPrefillDestination({ destinationName: result.name, country: result.region_name || 'Global' });
+        setSelectedDestination(result);
+    }
+
+    function handlePlanFromDestination(planData) {
+        setPrefillDestination(planData);
         setIsModalOpen(true);
     }
 
@@ -90,6 +97,13 @@ function ExplorePage() {
                     )}
                 </section>
             </div>
+            <DestinationModal
+                isOpen={Boolean(selectedDestination)}
+                onClose={() => setSelectedDestination(null)}
+                destination={selectedDestination}
+                onPlanTrip={handlePlanFromDestination}
+            />
+
             <CreateTripModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}

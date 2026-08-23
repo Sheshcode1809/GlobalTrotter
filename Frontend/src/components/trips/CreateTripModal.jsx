@@ -9,6 +9,7 @@ import { api } from '../../services/api';
 import { useToast } from '../common/Toast';
 import { mockExploreResults } from '../../data/mockData';
 import { getTripStatus } from '../../utils/tripStatus';
+import { getEstimatedBudget } from '../../utils/estimatedBudget';
 
 // NOTE: picsum.photos images are demo placeholders — swap for licensed imagery before launch.
 
@@ -73,7 +74,14 @@ function CreateTripModal({ isOpen, onClose, onCreated, initialValues }) {
 
     useEffect(() => {
         if (isOpen && initialValues) {
-            setForm((prev) => ({ ...prev, ...initialValues }));
+            const destName = initialValues.destinationName || initialValues.name || '';
+            const estBudget = initialValues.budget || initialValues.estimated_budget || (destName ? getEstimatedBudget(destName).amount : '');
+            setForm((prev) => ({
+                ...prev,
+                ...initialValues,
+                destinationName: destName || prev.destinationName,
+                budget: estBudget ? String(estBudget) : prev.budget,
+            }));
         }
     }, [isOpen, initialValues]);
 
@@ -84,8 +92,9 @@ function CreateTripModal({ isOpen, onClose, onCreated, initialValues }) {
     const set = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
     function handleSuggestionSelect(name) {
-        setForm((prev) => ({ ...prev, destinationName: name }));
-        setErrors((prev) => ({ ...prev, destinationName: undefined }));
+        const est = getEstimatedBudget(name);
+        setForm((prev) => ({ ...prev, destinationName: name, budget: String(est.amount) }));
+        setErrors((prev) => ({ ...prev, destinationName: undefined, budget: undefined }));
     }
 
     function validate() {
@@ -209,6 +218,18 @@ function CreateTripModal({ isOpen, onClose, onCreated, initialValues }) {
 
                 {/* Budget */}
                 <Field label="Budget" error={errors.budget}>
+                    {form.destinationName && (
+                        <div className="flex items-center justify-between text-xs bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-3 py-1.5 rounded-xl mb-1.5">
+                            <span>💡 Est. Budget for <strong className="font-semibold">{form.destinationName}</strong>: {getEstimatedBudget(form.destinationName).formattedAmount}</span>
+                            <button
+                                type="button"
+                                onClick={() => setForm((prev) => ({ ...prev, budget: String(getEstimatedBudget(form.destinationName).amount) }))}
+                                className="font-bold text-emerald-700 hover:underline ml-2"
+                            >
+                                Use {getEstimatedBudget(form.destinationName).formattedAmount}
+                            </button>
+                        </div>
+                    )}
                     <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">₹</span>
                         <input

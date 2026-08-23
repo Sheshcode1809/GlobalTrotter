@@ -55,6 +55,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 image_url="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?q=80&w=600",
                 description="Historic cities, rich culture, stunning architecture, and diverse cuisines.",
                 rating=4.9,
+                estimated_budget=150000.0,
                 is_top_selection=True,
             ),
             Destination(
@@ -63,6 +64,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 image_url="https://images.unsplash.com/photo-1503899036084-c55cdd92da26?q=80&w=600",
                 description="Modern metropolises, tranquil temples, tropical islands, and legendary food scenes.",
                 rating=4.8,
+                estimated_budget=80000.0,
                 is_top_selection=True,
             ),
             Destination(
@@ -71,6 +73,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 image_url="https://images.unsplash.com/photo-1526392060635-9d6019884377?q=80&w=600",
                 description="Lush rainforests, ancient ruins, vibrant festivals, and dramatic landscapes.",
                 rating=4.9,
+                estimated_budget=120000.0,
                 is_top_selection=True,
             ),
             Destination(
@@ -79,6 +82,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 image_url="https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=600",
                 description="Vast national parks, iconic coastlines, and bustling cosmopolitan hubs.",
                 rating=4.7,
+                estimated_budget=180000.0,
                 is_top_selection=True,
             ),
             Destination(
@@ -87,6 +91,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 image_url="https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?q=80&w=600",
                 description="Untamed wildlife safaris, golden desert dunes, and ancient wonders.",
                 rating=4.9,
+                estimated_budget=110000.0,
                 is_top_selection=True,
             ),
             # Cities
@@ -96,6 +101,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 image_url="https://images.unsplash.com/photo-1503899036084-c55cdd92da26?q=80&w=600",
                 description="Futuristic skyscrapers, historic shrines, world-class dining, and neon nightscapes.",
                 rating=4.9,
+                estimated_budget=120000.0,
                 is_top_selection=False,
             ),
             Destination(
@@ -104,6 +110,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 image_url="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?q=80&w=600",
                 description="The city of light, art, fashion, gastronomy, and iconic monuments like the Eiffel Tower.",
                 rating=4.8,
+                estimated_budget=140000.0,
                 is_top_selection=False,
             ),
             Destination(
@@ -112,6 +119,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 image_url="https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?q=80&w=600",
                 description="Golden sandy beaches, vibrant nightlife, Portuguese heritage, and seafood delights.",
                 rating=4.7,
+                estimated_budget=30000.0,
                 is_top_selection=False,
             ),
             Destination(
@@ -120,6 +128,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 image_url="https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=600",
                 description="Snow-capped Himalayan peaks, pine forests, adventure sports, and serene valley breezes.",
                 rating=4.8,
+                estimated_budget=45000.0,
                 is_top_selection=False,
             ),
             Destination(
@@ -128,6 +137,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 image_url="https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?q=80&w=600",
                 description="The big apple featuring Times Square, Central Park, Broadway shows, and skyline views.",
                 rating=4.8,
+                estimated_budget=170000.0,
                 is_top_selection=False,
             ),
         ]

@@ -21,8 +21,11 @@ from app.routers import (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup and shutdown lifecycle."""
-    photos_dir = os.path.join(settings.UPLOAD_DIR, "photos")
-    os.makedirs(photos_dir, exist_ok=True)
+    try:
+        photos_dir = os.path.join(settings.UPLOAD_DIR, "photos")
+        os.makedirs(photos_dir, exist_ok=True)
+    except Exception:
+        pass
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -44,8 +47,11 @@ app = FastAPI(
 )
 
 # ── Static files ─────────────────────────────────────────────────────────────
-os.makedirs(os.path.join(settings.UPLOAD_DIR, "photos"), exist_ok=True)
-app.mount("/static/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="static_uploads")
+try:
+    os.makedirs(os.path.join(settings.UPLOAD_DIR, "photos"), exist_ok=True)
+    app.mount("/static/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="static_uploads")
+except Exception:
+    pass
 
 # ── CORS middleware ──────────────────────────────────────────────────────────
 app.add_middleware(

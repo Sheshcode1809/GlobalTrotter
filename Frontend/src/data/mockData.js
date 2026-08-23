@@ -4,11 +4,11 @@
 // since currency is INR — creates a coherent, intentional demo experience.
 
 export const mockRegions = [
-    { id: 'goa', name: 'Goa', country: 'India' },
-    { id: 'manali', name: 'Manali', country: 'India' },
-    { id: 'jaipur', name: 'Jaipur', country: 'India' },
-    { id: 'kerala', name: 'Kerala Backwaters', country: 'India' },
-    { id: 'rishikesh', name: 'Rishikesh', country: 'India' },
+    { id: 'goa', name: 'Goa', country: 'India', estimated_budget: 30000, description: 'Golden sandy beaches, vibrant nightlife, Portuguese heritage, and seafood delights.' },
+    { id: 'manali', name: 'Manali', country: 'India', estimated_budget: 45000, description: 'Snow-capped Himalayan peaks, pine forests, adventure sports, and serene valley breezes.' },
+    { id: 'jaipur', name: 'Jaipur', country: 'India', estimated_budget: 20000, description: 'The Pink City filled with grand palaces, historical forts, colorful bazaars, and rich cuisine.' },
+    { id: 'kerala', name: 'Kerala Backwaters', country: 'India', estimated_budget: 35000, description: 'Tranquil palm-fringed backwaters, traditional houseboats, and lush spice plantations.' },
+    { id: 'rishikesh', name: 'Rishikesh', country: 'India', estimated_budget: 15000, description: 'Yoga capital of the world, Ganges river rafting, and spiritual evening Aarti.' },
 ];
 
 export const mockDestinationGuides = {

@@ -1,5 +1,6 @@
-// src/services/api.js
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const BASE_URL = import.meta.env.VITE_API_BASE_URL !== undefined && import.meta.env.VITE_API_BASE_URL !== ''
+    ? import.meta.env.VITE_API_BASE_URL
+    : (import.meta.env.MODE === 'development' ? 'http://localhost:8000' : '');
 
 function getAccessToken() {
     return localStorage.getItem('access_token');

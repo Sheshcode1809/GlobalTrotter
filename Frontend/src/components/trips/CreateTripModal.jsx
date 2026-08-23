@@ -41,6 +41,7 @@ function Field({ label, error, children }) {
 // Small photo card for the suggestions grid
 function SuggestionCard({ result, onSelect }) {
     const imgSrc = `https://picsum.photos/seed/${result.id}/300/200`;
+    const budgetInfo = getEstimatedBudget(result);
     return (
         <button
             type="button"
@@ -56,7 +57,15 @@ function SuggestionCard({ result, onSelect }) {
                 alt={result.name}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+
+            {/* Top-right estimated budget badge */}
+            <div className="absolute top-1.5 right-1.5">
+                <span className="bg-black/45 backdrop-blur-md border border-white/30 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-sm">
+                    {budgetInfo.formattedAmount}
+                </span>
+            </div>
+
             <p className="absolute bottom-2 left-2 right-1 text-white text-xs font-semibold leading-tight truncate">
                 {result.name}
             </p>
